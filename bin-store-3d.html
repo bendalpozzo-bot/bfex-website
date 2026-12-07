@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bin store - 3D view | Bonville Forestry and Excavations</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8dc; font-family: Arial, Helvetica, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #panel { position: fixed; left: 12px; top: 12px; max-width: 300px; max-height: calc(100% - 96px); overflow-y: auto; padding: 10px 12px;
+           border-radius: 8px; background: rgba(255,255,255,.93); box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; line-height: 1.4; color: #222; }
+  #panel h1 { font-size: 15px; margin: 0 0 2px; padding-right: 34px; }
+  #panel .rev { font-weight: bold; color: #444; margin-bottom: 4px; }
+  #panel button { margin: 4px 4px 0 0; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  #panel button.minbtn { position: absolute; right: 8px; top: 8px; margin: 0; width: 28px; height: 26px; padding: 0;
+                         font-size: 18px; line-height: 22px; font-weight: bold; }
+  #panel.min > *:not(h1):not(.minbtn) { display: none; }
+  #panel.min h1 { margin: 0; }
+  #panel label { display: block; margin-top: 8px; cursor: pointer; }
+  #panel h2 { font-size: 13px; margin: 10px 0 0; }
+  #panel ul { margin: 2px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.35; }
+  #panel .foot { margin-top: 8px; color: #555; font-size: 12px; }
+  #stamp { position: fixed; right: 12px; bottom: 10px; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;
+           color: #8a1c1c; background: rgba(255,255,255,.88); }
+  #err { display: none; position: fixed; inset: 0; padding: 40px; background: #fff; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <button class="minbtn" id="minBtn" type="button" title="Minimise the menu" aria-label="Minimise the menu" aria-expanded="true">&minus;</button>
+  <h1>Bin store &ndash; 3D view</h1>
+  <span class="hint">Drag to turn &middot; two fingers (or right-drag) to slide &middot; pinch or scroll to zoom &middot; double-tap a spot to turn round it.</span>
+  <div>
+    <button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="top">From above</button><button data-v="corner">Corner</button>
+  </div>
+  <label><input type="checkbox" id="showBins" checked> Show the bins</label>
+  <label><input type="checkbox" id="showHedge" checked> Show the hedge</label>
+  <h2>From the sheet</h2>
+  <ul id="fromSheet"></ul>
+  <h2>For look / size only</h2>
+  <ul id="lookOnly"></ul>
+  <div class="foot">Concept view only. Colours and planting are indicative.<br>Bonville Forestry and Excavations</div>
+</div>
+<div id="stamp">CONCEPT VIEW &middot; NOT FOR CONSTRUCTION</div>
+<div id="err">The 3D model could not start. It needs an internet connection the first time (it loads the three.js drawing library) and a browser with WebGL turned on.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  if (!window.THREE) { document.getElementById('err').style.display = 'block'; return; }
+  var mm = 0.001;
+
+  var S = { clearW: 2400, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, bins: 3, fall: 10,
+            soilDown: 50, fenceGap: 50, binW: 580, binD: 730, binH: 1060, binOff: 50 };
+  var P = S.planter;
+  var T = S.wall;
+  var W_ALL = S.clearW + 2 * P;
+  var D_ALL = S.clearD + P;
+  var SOIL = P - 2 * T;
+  var FENCE = D_ALL + S.fenceGap;
+  var BIN_GAP = (S.clearW - S.bins * S.binW) / (S.bins + 1);
+  var BIN_Y1 = S.clearD - S.binOff;
+  var BIN_Y0 = BIN_Y1 - S.binD;
+  var WALL_BACK = S.wallH;
+  var WALL_FRONT = S.wallH + S.fall;
+  var SOIL_TOP = S.wallH - S.soilDown;
+
+  var LOOK = { fenceH: 1800, fencePast: 1500, palingW: 100, palingT: 15, palingGap: 3, railH: 75, railT: 38, postW: 125, postT: 75,
+               postCrs: 2400, hedgeW: 240, hedgeUp: 450, hedgeEnd: 60, hedgeRound: 90, hedgeMesh: 18, groundFar: 14000,
+               concrete: 0xb4b4b0, ground: 0x9d9d97, groundTile: 4000, leaf: 0x3a622c, binBody: 0x2b4a35, lids: [0xb3261e, 0xd9b310, 0x5d9e2a] };
+
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); }
+  catch (e) { document.getElementById('err').style.display = 'block'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfd8dc);
+  var cx = W_ALL * mm / 2, cz = -D_ALL * mm / 2;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8468, 0.6));
+  var sun = new THREE.DirectionalLight(0xfff4e0, 0.6);
+  sun.position.set(cx + 4, 9, cz + 7);
+  sun.target.position.set(cx, 0, cz);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -7; sun.shadow.camera.right = 7; sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 30; sun.shadow.bias = -0.0006;
+  scene.add(sun); scene.add(sun.target);
+
+  var rnd = (function () { var s = 20261207; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
+  function C(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+  function hash3(i, j, k) { var n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return n - Math.floor(n); }
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function noise3(x, y, z) {
+    var i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k;
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+    return mix(mix(mix(hash3(i, j, k), hash3(i + 1, j, k), u), mix(hash3(i, j + 1, k), hash3(i + 1, j + 1, k), u), v),
+               mix(mix(hash3(i, j, k + 1), hash3(i + 1, j, k + 1), u), mix(hash3(i, j + 1, k + 1), hash3(i + 1, j + 1, k + 1), u), v), w);
+  }
+  function canvasTex(w, h, paint, rx, ry) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t;
+  }
+  var timberTex = canvasTex(512, 512, function (g, w, h) {
+    g.fillStyle = '#8f8271'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 900; i++) {
+      var x = rnd() * w, y = rnd() * h, len = 40 + rnd() * 300, a = 0.05 + rnd() * 0.12;
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(60,50,40,' + a + ')' : 'rgba(210,200,185,' + a + ')';
+      g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + len); g.stroke();
+    }
+  });
+  var soilTex = canvasTex(256, 256, function (g, w, h) {
+    g.fillStyle = '#4a3a2c'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 2600; i++) {
+      var v = 30 + Math.floor(rnd() * 70);
+      g.fillStyle = 'rgb(' + (v + 25) + ',' + (v + 8) + ',' + v + ')'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3);
+    }
+  }, 4, 4);
+  var driveTex = canvasTex(512, 512, function (g, w, h) {
+    var s = 977, r2 = function () { s = (s * 16807) % 2147483647; return s / 2147483647; }, i, dx, dy;
+    g.fillStyle = '#' + ('00000' + LOOK.ground.toString(16)).slice(-6); g.fillRect(0, 0, w, h);
+    for (i = 0; i < 140; i++) {
+      var x = r2() * w, y = r2() * h, rad = 40 + r2() * 110, a = 0.03 + r2() * 0.05, tone = r2() < 0.5 ? '70,70,66,' : '225,225,218,';
+      for (dx = -w; dx <= w; dx += w) for (dy = -h; dy <= h; dy += h) {
+        var gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+        gr.addColorStop(0, 'rgba(' + tone + a + ')'); gr.addColorStop(1, 'rgba(' + tone + '0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, rad, 0, 6.2832); g.fill();
+      }
+    }
+    for (i = 0; i < 5000; i++) {
+      var v = 110 + Math.floor(r2() * 90);
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v - 4) + ',0.14)'; g.fillRect(r2() * w, r2() * h, 1, 1);
+    }
+  });
+  var M = {
+    concrete: new THREE.MeshLambertMaterial({ color: C(LOOK.concrete) }),
+    ground: new THREE.MeshLambertMaterial({ map: driveTex }),
+    soil: new THREE.MeshLambertMaterial({ map: soilTex }),
+    timber: new THREE.MeshLambertMaterial({ map: timberTex, vertexColors: true }),
+    hedge: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 }),
+    binBody: new THREE.MeshStandardMaterial({ color: C(LOOK.binBody), roughness: 0.6, metalness: 0 }),
+    wheel: new THREE.MeshStandardMaterial({ color: C(0x1c1c1c), roughness: 0.85, metalness: 0 })
+  };
+
+  function slabTop(y) { return y >= S.clearD ? 0 : -S.fall * (1 - y / S.clearD); }
+  function solid(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; }
+  function tint(geo, r, g, b) {
+    var col = [], k; for (k = 0; k < geo.attributes.position.count; k++) col.push(r, g, b);
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return geo;
+  }
+  function prismX(pts, x0, x1, mat) {
+    var sh = new THREE.Shape(pts.map(function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); }));
+    var g = new THREE.ExtrudeGeometry(sh, { depth: (x1 - x0) * mm, bevelEnabled: false });
+    g.rotateY(Math.PI / 2); g.translate(x0 * mm, 0, 0);
+    return solid(new THREE.Mesh(g, mat));
+  }
+  function box(x0, x1, y0, y1, z0, z1, mat) {
+    var m = solid(new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * mm, (z1 - z0) * mm, (y1 - y0) * mm), mat));
+    m.position.set((x0 + x1) / 2 * mm, (z0 + z1) / 2 * mm, -(y0 + y1) / 2 * mm); return m;
+  }
+
+  var slab = prismX([[0, -S.slabT - S.fall], [S.clearD, -S.slabT], [D_ALL, -S.slabT], [D_ALL, 0], [S.clearD, 0], [0, -S.fall]], 0, W_ALL, M.concrete);
+  scene.add(slab);
+
+  var planter = (function () {
+    var cd = S.clearD, v2 = function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); };
+    var ring = new THREE.Shape([[0, 0], [0, cd], [0, D_ALL], [W_ALL, D_ALL], [W_ALL, cd], [W_ALL, 0],
+                                [P + S.clearW, 0], [P + S.clearW, cd], [P, cd], [P, 0]].map(v2));
+    ring.holes.push(new THREE.Path([[T, T], [T, cd], [T, D_ALL - T], [W_ALL - T, D_ALL - T], [W_ALL - T, cd], [W_ALL - T, T], [W_ALL - P + T, T],
+                                    [W_ALL - P + T, cd], [W_ALL - P + T, cd + T], [P - T, cd + T], [P - T, cd], [P - T, T]].map(v2)));
+    var g = new THREE.ExtrudeGeometry(ring, { depth: (S.wallH + S.fall) * mm, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2); g.translate(0, -S.fall * mm, 0);
+    var p = g.attributes.position, k;
+    for (k = 0; k < p.count; k++) if (p.getY(k) < -S.fall * mm / 2) p.setY(k, slabTop(-p.getZ(k) / mm) * mm);
+    return solid(new THREE.Mesh(g, M.concrete));
+  })();
+  scene.add(planter);
+
+  var soil = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(
+    [[T, T], [T, D_ALL - T], [W_ALL - T, D_ALL - T], [W_ALL - T, T], [W_ALL - P + T, T], [W_ALL - P + T, S.clearD + T], [P - T, S.clearD + T], [P - T, T]]
+      .map(function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); }))), M.soil);
+  soil.geometry.rotateX(-Math.PI / 2); soil.position.y = SOIL_TOP * mm; soil.receiveShadow = true;
+  scene.add(soil);
+
+  var ground = (function () {
+    var far = LOOK.groundFar, xs = [-far, 0, W_ALL, W_ALL + far], ys = [-far, 0, S.clearD, D_ALL, D_ALL + far], pos = [], uvs = [], idx = [], n = 0, i, j;
+    function corner(c) { pos.push(c[0] * mm, slabTop(Math.max(c[1], 0)) * mm, -c[1] * mm); uvs.push(c[0] / LOOK.groundTile, c[1] / LOOK.groundTile); }
+    for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) {
+      if (i === 1 && (j === 1 || j === 2)) continue;
+      [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]].forEach(corner);
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    var m = new THREE.Mesh(g, M.ground); m.receiveShadow = true; return m;
+  })();
+  scene.add(ground);
+
+  var fence = new THREE.Group();
+  (function () {
+    var x0 = -LOOK.fencePast, pitch = LOOK.palingW + LOOK.palingGap, n = Math.floor((W_ALL + 2 * LOOK.fencePast) / pitch), x1 = x0 + n * pitch - LOOK.palingGap, i, k;
+    var yR = FENCE + LOOK.palingT, yP = yR + LOOK.railT;
+    for (i = 0; i < n; i++) {
+      var g = new THREE.BoxGeometry(LOOK.palingW * mm, LOOK.fenceH * mm, LOOK.palingT * mm), uv = g.attributes.uv, off = rnd(), t = 0.8 + rnd() * 0.32;
+      for (k = 0; k < uv.count; k++) uv.setX(k, off + uv.getX(k) * 0.18);
+      tint(g, t, t * (0.96 + rnd() * 0.05), t * 0.95);
+      var m = solid(new THREE.Mesh(g, M.timber));
+      m.position.set((x0 + i * pitch + LOOK.palingW / 2) * mm, LOOK.fenceH / 2 * mm, -(FENCE + LOOK.palingT / 2) * mm);
+      fence.add(m);
+    }
+    [0.14, 0.5, 0.86].forEach(function (f) {
+      var r = box(x0, x1, yR, yP, f * LOOK.fenceH - LOOK.railH / 2, f * LOOK.fenceH + LOOK.railH / 2, M.timber);
+      tint(r.geometry, 0.8, 0.78, 0.76); fence.add(r);
+    });
+    var posts = Math.ceil((x1 - x0 - LOOK.postW) / LOOK.postCrs), step = (x1 - x0 - LOOK.postW) / posts;
+    for (i = 0; i <= posts; i++) {
+      var p = box(x0 + i * step, x0 + i * step + LOOK.postW, yP, yP + LOOK.postT, 0, LOOK.fenceH, M.timber);
+      tint(p.geometry, 0.74, 0.72, 0.7); fence.add(p);
+    }
+  })();
+  scene.add(fence);
+
+  var leaf = C(LOOK.leaf);
+  function leafy(x0, x1, y0, y1, z0, z1) {
+    var w = (x1 - x0) * mm, h = (z1 - z0) * mm, d = (y1 - y0) * mm, r = LOOK.hedgeRound * mm, s = LOOK.hedgeMesh * mm;
+    var src = new THREE.BoxGeometry(w, h, d, Math.round(w / s), Math.round(h / s), Math.round(d / s));
+    var pos = src.attributes.position, nor = src.attributes.normal, seen = {}, remap = [], np = [], nc = [], idx = [], i;
+    var ox = (x0 + x1) / 2 * mm, oy = (z0 + z1) / 2 * mm, oz = -(y0 + y1) / 2 * mm;
+    function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    for (i = 0; i < pos.count; i++) {
+      var px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+      var ix = cl(px, -w / 2 + r, w / 2 - r), iy = cl(py, -h / 2, h / 2 - r), iz = cl(pz, -d / 2 + r, d / 2 - r);
+      var dx = px - ix, dy = py - iy, dz = pz - iz, len = Math.sqrt(dx * dx + dy * dy + dz * dz), nx, ny, nz;
+      if (len > 1e-9) { nx = dx / len; ny = dy / len; nz = dz / len; px = ix + nx * r; py = iy + ny * r; pz = iz + nz * r; }
+      else { nx = nor.getX(i); ny = nor.getY(i); nz = nor.getZ(i); }
+      var key = Math.round(px * 1e5) + '_' + Math.round(py * 1e5) + '_' + Math.round(pz * 1e5), id = seen[key];
+      if (id === undefined) {
+        id = seen[key] = np.length / 3;
+        var wx = px + ox, wy = py + oy, wz = pz + oz;
+        var bump = py <= -h / 2 + 1e-6 ? 0 : (noise3(wx * 9, wy * 9, wz * 9) - 0.5) * 0.05 + (hash3(wx * 977, wy * 733, wz * 641) - 0.5) * 0.02;
+        np.push(wx + nx * bump, wy + ny * bump, wz + nz * bump);
+        var shade = 0.62 + noise3(wx * 23 + 7, wy * 23, wz * 23) * 0.5 + rnd() * 0.3;
+        nc.push(leaf.r * shade, leaf.g * shade, leaf.b * shade);
+      }
+      remap.push(id);
+    }
+    for (i = 0; i < src.index.count; i++) idx.push(remap[src.index.getX(i)]);
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(np, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(nc, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return solid(new THREE.Mesh(g, M.hedge));
+  }
+  var hedge = new THREE.Group();
+  (function () {
+    var hw = LOOK.hedgeW / 2, yc = D_ALL - P / 2, z0 = SOIL_TOP - 30, z1 = S.wallH + LOOK.hedgeUp, yEnd = yc - hw + LOOK.hedgeRound;
+    hedge.add(leafy(P / 2 - hw, P / 2 + hw, T + LOOK.hedgeEnd, yEnd, z0, z1));
+    hedge.add(leafy(W_ALL - P / 2 - hw, W_ALL - P / 2 + hw, T + LOOK.hedgeEnd, yEnd, z0, z1));
+    hedge.add(leafy(P / 2 - hw, W_ALL - P / 2 + hw, yc - hw, yc + hw, z0, z1));
+  })();
+  scene.add(hedge);
+
+  var bins = new THREE.Group();
+  function binAt(i) {
+    var g = new THREE.Group(), w = S.binW, d = S.binD, h = S.binH;
+    var lidMat = new THREE.MeshStandardMaterial({ color: C(LOOK.lids[i % LOOK.lids.length]), roughness: 0.55, metalness: 0 });
+    function taper(xb, fb, bb, yb, xt, ft, bt, yt, mat) {
+      var geo = new THREE.BoxGeometry(1, 1, 1), p = geo.attributes.position, k;
+      for (k = 0; k < p.count; k++) {
+        var top = p.getY(k) > 0, sx = p.getX(k) > 0 ? 1 : -1, back = p.getZ(k) < 0;
+        p.setXYZ(k, sx * (top ? xt : xb) * mm, (top ? yt : yb) * mm, -(back ? (top ? bt : bb) : (top ? ft : fb)) * mm);
+      }
+      geo.computeVertexNormals(); return solid(new THREE.Mesh(geo, mat));
+    }
+    function barX(rad, len, y, depth, mat) {
+      var geo = new THREE.CylinderGeometry(rad * mm, rad * mm, len * mm, 24); geo.rotateZ(Math.PI / 2);
+      var m = solid(new THREE.Mesh(geo, mat)); m.position.set(0, y * mm, -depth * mm); return m;
+    }
+    g.add(taper(w / 2 - 75, 60, d - 190, 0, w / 2 - 15, 15, d - 85, h - 75, M.binBody));
+    g.add(taper(w / 2 - 8, 6, d - 78, h - 110, w / 2 - 8, 6, d - 78, h - 60, M.binBody));
+    g.add(taper(w / 2, 0, d - 70, h - 60, w / 2 - 22, 22, d - 92, h, lidMat));
+    g.add(barX(16, w - 120, h - 62, d - 16, M.binBody));
+    [-1, 1].forEach(function (sd) {
+      var br = taper(12, d - 96, d - 16, h - 82, 12, d - 96, d - 16, h - 42, M.binBody); br.position.x = sd * (w / 2 - 90) * mm; g.add(br);
+      var wh = barX(100, 45, 100, d - 120, M.wheel); wh.position.x = sd * (w / 2 - 32.5) * mm; g.add(wh);
+    });
+    g.userData.size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+    g.position.set((P + BIN_GAP + i * (S.binW + BIN_GAP) + w / 2) * mm, slabTop(BIN_Y0) * mm, -BIN_Y0 * mm);
+    g.rotation.x = Math.atan(S.fall / S.clearD);
+    return g;
+  }
+  for (var b = 0; b < S.bins; b++) bins.add(binAt(b));
+  scene.add(bins);
+
+  (function () {
+    function fill(id, rows) {
+      var ul = document.getElementById(id);
+      rows.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    }
+    fill('fromSheet', [
+      'Clear slab ' + S.clearW + ' wide x ' + S.clearD + ' deep, ' + S.slabT + ' thick',
+      'Slab top falls ' + S.fall + ' to the open front; its front edge is level with the ground',
+      'One U-shaped concrete planter on the back and both sides, ' + P + ' wide overall, walls ' + T + ' thick',
+      'Planter tops level: ' + WALL_BACK + ' above the slab at the back, ' + WALL_FRONT + ' at the front',
+      'Soil ' + SOIL + ' wide, ' + S.soilDown + ' below the rim',
+      'Overall ' + W_ALL + ' x ' + D_ALL,
+      'Gap to the boundary fence ' + S.fenceGap
+    ]);
+    fill('lookOnly', [
+      S.bins + ' bins, for look / size only: 240 L, ' + S.binW + ' x ' + S.binD + ' x ' + S.binH + ' high',
+      'Fence, for look / size only: timber palings, ' + LOOK.fenceH + ' high. Its length here is not from the sheet',
+      'Hedge: low clipped hedge, about ' + LOOK.hedgeUp + ' above the rim',
+      'Concrete: light grey, smooth all over',
+      'Ground: the existing driveway, plain concrete, in front of the open side (the north side). The same surface is drawn all round, for look only',
+      'Not drawn: the steel in the concrete and the drain holes under the soil'
+    ]);
+  })();
+
+  var cam = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+  var tgt = new THREE.Vector3(), sph = { r: 6, th: 0, ph: 1.2 }, R_MIN = 0.4, R_MAX = 80;
+  var VIEWS = {
+    front: { x: cx, y: 0.6, z: cz, r: 6.4, th: 0, ph: 1.25 },
+    side: { x: cx, y: 0.55, z: cz - 0.1, r: 5.6, th: Math.PI / 2, ph: 1.36 },
+    back: { x: cx, y: 0.6, z: cz, r: 7.6, th: Math.PI, ph: 0.6 },
+    top: { x: cx, y: 0, z: cz - 0.1, r: 33, th: 0, ph: 0.02, fov: 6 },
+    corner: { x: (W_ALL - P / 2) * mm, y: 0.28, z: -0.15, r: 2.3, th: 0.62, ph: 1.2 }
+  };
+  (function () {
+    var panel = document.getElementById('panel'), btn = document.getElementById('minBtn');
+    function setMin(on) {
+      panel.classList.toggle('min', on);
+      btn.innerHTML = on ? '+' : '&minus;';
+      btn.title = on ? 'Open the menu' : 'Minimise the menu';
+      btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+      try { localStorage.setItem('bin-store-menu-min', on ? '1' : '0'); } catch (e) {}
+    }
+    btn.addEventListener('click', function () { setMin(!panel.classList.contains('min')); });
+    var start = false;
+    try { start = localStorage.getItem('bin-store-menu-min') === '1'; } catch (e) {}
+    if (/[?&]min=1/.test(location.search)) start = true;
+    if (/[?&]min=0/.test(location.search)) start = false;
+    if (start) setMin(true);
+  })();
+  function setView(name) {
+    var q = VIEWS[name]; tgt.set(q.x, q.y, q.z); sph.r = q.r; sph.th = q.th; sph.ph = q.ph;
+    cam.fov = q.fov || 38; cam.updateProjectionMatrix(); place();
+  }
+  function place() {
+    sph.ph = Math.max(0.02, Math.min(1.56, sph.ph)); sph.r = Math.max(R_MIN, Math.min(R_MAX, sph.r));
+    cam.position.set(tgt.x + sph.r * Math.sin(sph.ph) * Math.sin(sph.th), tgt.y + sph.r * Math.cos(sph.ph),
+                     tgt.z + sph.r * Math.sin(sph.ph) * Math.cos(sph.th));
+    cam.lookAt(tgt);
+  }
+  var el = renderer.domElement, ptrs = {}, pinch = 0;
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pointAt(px, py) {
+    var rc = el.getBoundingClientRect();
+    ndc.set((px - rc.left) / rc.width * 2 - 1, 1 - (py - rc.top) / rc.height * 2);
+    cam.updateMatrixWorld();
+    ray.setFromCamera(ndc, cam);
+    var seen = [];
+    scene.traverseVisible(function (o) { if (o.isMesh) seen.push(o); });
+    var hits = ray.intersectObjects(seen, false);
+    pointAt.hit = hits.length > 0;
+    if (hits.length) return hits[0].point.clone();
+    var look = new THREE.Vector3(); cam.getWorldDirection(look);
+    var far = tgt.clone().sub(cam.position).dot(look) / ray.ray.direction.dot(look);
+    return cam.position.clone().addScaledVector(ray.ray.direction, far);
+  }
+  function zoomAt(px, py, factor) {
+    var held = pointAt(px, py), r1 = Math.max(R_MIN, Math.min(R_MAX, sph.r * factor)), k = r1 / sph.r;
+    tgt.sub(held).multiplyScalar(k).add(held); sph.r = r1; place();
+  }
+  el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  var grab = null, grabPlane = new THREE.Plane(), hitV = new THREE.Vector3();
+  var spin = { th: 0, ph: 0, t: 0 }, glide = false, lastTap = null, fly = null;
+  function startGrab(px, py) {
+    var g = pointAt(px, py), dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+    grabPlane.setFromNormalAndCoplanarPoint(dir, g); grab = g;
+  }
+  function dragTo(px, py) {
+    var rc = el.getBoundingClientRect();
+    ndc.set((px - rc.left) / rc.width * 2 - 1, 1 - (py - rc.top) / rc.height * 2);
+    cam.updateMatrixWorld(); ray.setFromCamera(ndc, cam);
+    if (!ray.ray.intersectPlane(grabPlane, hitV)) return;
+    tgt.add(grab.clone().sub(hitV)); place(); cam.updateMatrixWorld();
+  }
+  function focusOn(px, py) {
+    var h = pointAt(px, py); if (!pointAt.hit) return;
+    fly = { a: tgt.clone(), b: h, cam: cam.position.clone(), t0: performance.now() };
+  }
+  function stepCam() {
+    if (fly) {
+      var k = Math.min(1, (performance.now() - fly.t0) / 450), e = k * (2 - k);
+      tgt.copy(fly.a).lerp(fly.b, e);
+      var off = fly.cam.clone().sub(tgt); sph.r = off.length();
+      sph.ph = Math.acos(Math.max(-1, Math.min(1, off.y / sph.r))); sph.th = Math.atan2(off.x, off.z); place();
+      if (k >= 1) fly = null;
+    } else if (glide) {
+      sph.th += spin.th; sph.ph += spin.ph; place(); spin.th *= 0.88; spin.ph *= 0.88;
+      if (Math.abs(spin.th) + Math.abs(spin.ph) < 0.0004) glide = false;
+    }
+  }
+  el.addEventListener('pointerdown', function (ev) {
+    try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+    var others = Object.keys(ptrs);
+    others.forEach(function (id) { ptrs[id].multi = true; });
+    ptrs[ev.pointerId] = { x: ev.clientX, y: ev.clientY, b: ev.button, s: ev.shiftKey, t0: ev.timeStamp, moved: 0, multi: others.length > 0 };
+    pinch = 0; grab = null; glide = false; fly = null; spin = { th: 0, ph: 0, t: ev.timeStamp };
+  });
+  function endPtr(ev) {
+    var p = ptrs[ev.pointerId]; delete ptrs[ev.pointerId]; pinch = 0; grab = null;
+    if (!p) return;
+    if (ev.type === 'pointerup' && p.b === 0 && !p.multi && p.moved < 8 && ev.timeStamp - p.t0 < 350) {
+      if (lastTap && ev.timeStamp - lastTap.t < 400 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 30) { lastTap = null; focusOn(ev.clientX, ev.clientY); }
+      else lastTap = { t: ev.timeStamp, x: ev.clientX, y: ev.clientY };
+      return;
+    }
+    if (p.turning && !p.multi && ev.timeStamp - spin.t < 90) {
+      var cap = function (v) { return Math.max(-0.04, Math.min(0.04, v * 0.35)); };
+      spin.th = cap(spin.th); spin.ph = cap(spin.ph); glide = true;
+    }
+  }
+  el.addEventListener('pointerup', endPtr);
+  el.addEventListener('pointercancel', endPtr);
+  el.addEventListener('pointermove', function (ev) {
+    var p = ptrs[ev.pointerId]; if (!p) return;
+    var px0 = p.x, py0 = p.y; p.x = ev.clientX; p.y = ev.clientY; p.moved += Math.hypot(p.x - px0, p.y - py0);
+    var ids = Object.keys(ptrs);
+    if (ids.length >= 2) {
+      var a = ptrs[ids[0]], b2 = ptrs[ids[1]], d = Math.hypot(a.x - b2.x, a.y - b2.y), mx = (a.x + b2.x) / 2, my = (a.y + b2.y) / 2;
+      if (!pinch || !grab) startGrab(mx, my);
+      else { dragTo(mx, my); zoomAt(mx, my, pinch / d); }
+      pinch = d; return;
+    }
+    if (p.b === 2 || p.s) { if (!grab) startGrab(px0, py0); dragTo(p.x, p.y); return; }
+    var dth = -(p.x - px0) * 0.006, dph = -(p.y - py0) * 0.006, dt = Math.max(8, ev.timeStamp - spin.t);
+    sph.th += dth; sph.ph += dph; place();
+    spin.th = 0.5 * spin.th + 0.5 * dth / dt * 16; spin.ph = 0.5 * spin.ph + 0.5 * dph / dt * 16; spin.t = ev.timeStamp; p.turning = true;
+  });
+  el.addEventListener('wheel', function (ev) { ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, Math.exp(ev.deltaY * 0.0012)); }, { passive: false });
+  Array.prototype.forEach.call(document.querySelectorAll('#panel button[data-v]'), function (bt) {
+    bt.addEventListener('click', function () { setView(bt.getAttribute('data-v')); });
+  });
+  function onOff(id, group, key) {
+    var tick = document.getElementById(id);
+    if (new RegExp('[?&]' + key + '=0').test(location.search)) tick.checked = false;
+    group.visible = tick.checked;
+    tick.addEventListener('change', function () { group.visible = tick.checked; });
+  }
+  onOff('showBins', bins, 'bins');
+  onOff('showHedge', hedge, 'hedge');
+  function resize() { renderer.setSize(window.innerWidth, window.innerHeight); cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize);
+  resize();
+  var q0 = /[?&]view=(\w+)/.exec(location.search); setView(q0 && VIEWS[q0[1]] ? q0[1] : 'front');
+  (function () {
+    var m = /[?&]cam=([-\d.,]+)/.exec(location.search); if (!m) return;
+    var c = m[1].split(',').map(Number);
+    if (c.length === 6 && c.every(isFinite)) { tgt.set(c[0], c[1], c[2]); sph.r = c[3]; sph.th = c[4]; sph.ph = c[5]; place(); }
+  })();
+  if (/[?&]selftest=1/.test(location.search)) {
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    var span = function (o) { return new THREE.Box3().setFromObject(o); };
+    var bs = span(slab), bp = span(planter), bf = span(fence), b0 = bins.children[0].userData.size;
+    var drawn = ' drawn: slab ' + r1((bs.max.x - bs.min.x) / mm) + 'x' + r1((bs.max.z - bs.min.z) / mm) + 'x' + r1((bs.max.y - bs.min.y) / mm) +
+      ' planter ' + r1((bp.max.x - bp.min.x) / mm) + 'x' + r1((bp.max.z - bp.min.z) / mm) + ' top ' + r1(bp.max.y / mm) + ' foot ' + r1(bp.min.y / mm) +
+      ' soil ' + r1(soil.position.y / mm) + ' fence-gap ' + r1((bp.min.z - bf.max.z) / mm) + ' fence-top ' + r1(bf.max.y / mm) +
+      ' bin ' + r1(b0.x / mm) + 'x' + r1(b0.z / mm) + 'x' + r1(b0.y / mm) + ' bins ' + bins.children.length;
+    var t0 = sph.th, r0 = sph.r, x0 = tgt.x;
+    var pe = function (type, px, py, shift) {
+      el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: px, clientY: py, button: 0, shiftKey: !!shift, bubbles: true }));
+    };
+    pe('pointerdown', 800, 450); pe('pointermove', 900, 450); pe('pointerup', 900, 450);
+    var turned = sph.th - t0;
+    var moved = 0, rc0 = el.getBoundingClientRect();
+    [[1000, 300], [717, 600]].forEach(function (w) {
+      var spot = pointAt(w[0], w[1]);
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: -150, clientX: w[0], clientY: w[1], cancelable: true }));
+      cam.updateMatrixWorld();
+      var sp = spot.clone().project(cam);
+      moved = Math.max(moved, Math.hypot((sp.x + 1) / 2 * rc0.width + rc0.left - w[0], (1 - sp.y) / 2 * rc0.height + rc0.top - w[1]));
+    });
+    var zoom = sph.r / r0;
+    x0 = tgt.x;
+    var held = pointAt(800, 450);
+    pe('pointerdown', 800, 450, true); pe('pointermove', 900, 450, true); pe('pointerup', 900, 450, true);
+    cam.updateMatrixWorld(); var hp = held.clone().project(cam), rcx = el.getBoundingClientRect();
+    var under = Math.hypot((hp.x + 1) / 2 * rcx.width + rcx.left - 900, (1 - hp.y) / 2 * rcx.height + rcx.top - 450);
+    document.title = 'SELFTEST turned=' + turned.toFixed(3) + ' zoom=' + zoom.toFixed(3) + ' spot-moved=' + moved.toFixed(1) + 'px slid=' + (tgt.x - x0).toFixed(3) +
+      ' grabbed-point-off-finger=' + under.toFixed(1) + 'px' + drawn;
+    var spotF = pointAt(760, 470), tapHit = pointAt.hit;
+    pe('pointerdown', 760, 470); pe('pointerup', 760, 470); pe('pointerdown', 760, 470); pe('pointerup', 760, 470);
+    setTimeout(function () {
+      cam.updateMatrixWorld(); var fp = spotF.clone().project(cam);
+      document.title += ' tap-hit=' + tapHit + ' tapped-spot-off-centre=' + Math.hypot(fp.x * rcx.width / 2, fp.y * rcx.height / 2).toFixed(1) + 'px';
+    }, 800);
+  }
+  (function loop() { stepCam(); renderer.render(scene, cam); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
