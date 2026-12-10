@@ -21,6 +21,11 @@
   #panel h2 { font-size: 13px; margin: 10px 0 0; }
   #panel ul { margin: 2px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.35; }
   #panel .foot { margin-top: 8px; color: #555; font-size: 12px; }
+  #opts { display: flex; margin-top: 6px; }
+  #panel #opts button { flex: 1; margin: 0 4px 0 0; padding: 7px 0; font-weight: bold; border: 2px solid #9a9a9a; border-radius: 4px; background: #f1f1f1; color: #222; }
+  #panel #opts button:last-child { margin-right: 0; }
+  #panel #opts button.on { background: #2b4a35; border-color: #2b4a35; color: #fff; }
+  #optName { margin: 6px 0; font-weight: bold; }
   #stamp { position: fixed; right: 12px; bottom: 10px; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;
            color: #8a1c1c; background: rgba(255,255,255,.88); }
   #err { display: none; position: fixed; inset: 0; padding: 40px; background: #fff; font-size: 18px; }
@@ -30,6 +35,8 @@
 <div id="panel">
   <button class="minbtn" id="minBtn" type="button" title="Minimise the menu" aria-label="Minimise the menu" aria-expanded="true">&minus;</button>
   <h1>Bin store &ndash; 3D view</h1>
+  <div id="opts"><button type="button" data-o="1">Option 1</button><button type="button" data-o="2">Option 2</button><button type="button" data-o="3">Option 3</button><button type="button" data-o="4">Option 4</button></div>
+  <div id="optName"></div>
   <span class="hint">Drag to turn &middot; two fingers (or right-drag) to slide &middot; pinch or scroll to zoom &middot; double-tap a spot to turn round it.</span>
   <div>
     <button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="top">From above</button><button data-v="corner">Corner</button>
@@ -51,24 +58,138 @@
   if (!window.THREE) { document.getElementById('err').style.display = 'block'; return; }
   var mm = 0.001;
 
-  var S = { clearW: 2400, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, bins: 3, fall: 10,
-            soilDown: 50, fenceGap: 50, binW: 580, binD: 730, binH: 1060, binOff: 50 };
-  var P = S.planter;
-  var T = S.wall;
-  var W_ALL = S.clearW + 2 * P;
-  var D_ALL = S.clearD + P;
-  var SOIL = P - 2 * T;
-  var FENCE = D_ALL + S.fenceGap;
-  var BIN_GAP = (S.clearW - S.bins * S.binW) / (S.bins + 1);
-  var BIN_Y1 = S.clearD - S.binOff;
-  var BIN_Y0 = BIN_Y1 - S.binD;
-  var WALL_BACK = S.wallH;
-  var WALL_FRONT = S.wallH + S.fall;
-  var SOIL_TOP = S.wallH - S.soilDown;
+  function option1() {
+    var S = { clearW: 2500, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 10, soilDown: 50, fenceGap: 50,
+              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
+    var P = S.planter;
+    var T = S.wall;
+    var W_ALL = S.clearW;
+    var D_ALL = S.clearD + P;
+    var SOIL = P - 2 * T;
+    var Y_SOIL = S.clearD + P / 2;
+    var FENCE = D_ALL + S.fenceGap;
+    var BINS = S.bins80 + S.bins140;
+    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
+    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
+    var BIN_Y1 = S.clearD - S.binOff;
+    var BIN80_Y0 = BIN_Y1 - S.bin80D;
+    var BIN140_Y0 = BIN_Y1 - S.bin140D;
+    var BIN140_X0 = BIN_GAP;
+    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
+    var BIN80_STEP = S.bin80W + BIN_GAP;
+    var WALL_BACK = S.wallH;
+    var SOIL_TOP = S.wallH - S.soilDown;
+    return { n: 1, name: 'a planter along the fence side', row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
+             planters: [{ outer: [[0, S.clearD], [W_ALL, S.clearD], [W_ALL, D_ALL], [0, D_ALL]],
+                          hole: [[T, S.clearD + T], [W_ALL - T, S.clearD + T], [W_ALL - T, D_ALL - T], [T, D_ALL - T]],
+                          hedge: [[T + LOOK.hedgeEnd, W_ALL - T - LOOK.hedgeEnd, Y_SOIL - LOOK.hedgeW / 2, Y_SOIL + LOOK.hedgeW / 2]] }],
+             says: ['One concrete planter along the fence side, ' + P + ' wide overall, walls ' + T + ' thick, ' + WALL_BACK + ' high above the slab',
+                    'Soil ' + SOIL + ' wide, ' + S.soilDown + ' below the rim'],
+             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
+  }
+  function option2() {
+    var S = { clearW: 2000, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 10, soilDown: 50, fenceGap: 50,
+              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
+    var P = S.planter;
+    var T = S.wall;
+    var W_ALL = S.clearW + P;
+    var D_ALL = S.clearD + P;
+    var SOIL = P - 2 * T;
+    var Y_SOIL = S.clearD + P / 2;
+    var FENCE = D_ALL + S.fenceGap;
+    var BINS = S.bins80 + S.bins140;
+    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
+    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
+    var BIN_Y1 = S.clearD - S.binOff;
+    var BIN80_Y0 = BIN_Y1 - S.bin80D;
+    var BIN140_Y0 = BIN_Y1 - S.bin140D;
+    var BIN140_X0 = BIN_GAP;
+    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
+    var BIN80_STEP = S.bin80W + BIN_GAP;
+    var X_SIDE = S.clearW + P / 2;
+    var WALL_BACK = S.wallH;
+    var WALL_FRONT = S.wallH + S.fall;
+    var SOIL_TOP = S.wallH - S.soilDown;
+    return { n: 2, name: 'a planter along the fence side and down the right side',
+             row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
+             planters: [{ outer: [[0, S.clearD], [S.clearW, S.clearD], [S.clearW, 0], [W_ALL, 0], [W_ALL, S.clearD], [W_ALL, D_ALL], [0, D_ALL]],
+                          hole: [[T, S.clearD + T], [S.clearW + T, S.clearD + T], [S.clearW + T, S.clearD], [S.clearW + T, T], [W_ALL - T, T],
+                                 [W_ALL - T, S.clearD], [W_ALL - T, D_ALL - T], [T, D_ALL - T]],
+                          hedge: [[T + LOOK.hedgeEnd, X_SIDE, Y_SOIL - LOOK.hedgeW / 2, Y_SOIL + LOOK.hedgeW / 2],
+                                  [X_SIDE - LOOK.hedgeW / 2, X_SIDE + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, Y_SOIL + LOOK.hedgeW / 2]] }],
+             says: ['One L-shaped concrete planter, along the fence side and down the right side, ' + P + ' wide overall, walls ' + T + ' thick',
+                    'Planter top level all round: ' + WALL_BACK + ' above the slab at the fence side, ' + WALL_FRONT + ' at the open front',
+                    'Soil ' + SOIL + ' wide, one bed round the corner, ' + S.soilDown + ' below the rim'],
+             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
+  }
+  function option3() {
+    var S = { clearW: 1500, clearD: 1500, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 15, soilDown: 50, fenceGap: 50,
+              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50, binSide: 150 };
+    var P = S.planter;
+    var T = S.wall;
+    var W_ALL = P + S.clearW + P;
+    var D_ALL = S.clearD;
+    var SOIL = P - 2 * T;
+    var X_SLAB0 = P;
+    var X_SLAB1 = P + S.clearW;
+    var X_LEFT = P / 2;
+    var X_RIGHT = X_SLAB1 + P / 2;
+    var FENCE = D_ALL + S.fenceGap;
+    var BINS = S.bins80 + S.bins140;
+    var BIN_XL = X_SLAB0 + S.binSide;
+    var BIN_XR = X_SLAB1 - S.binSide - S.bin80W;
+    var BACK_Y1 = D_ALL - S.binOff;
+    var BACK140_Y0 = BACK_Y1 - S.bin140D;
+    var BACK80_Y0 = BACK_Y1 - S.bin80D;
+    var FRONT_Y1 = BACK140_Y0 - S.binOff;
+    var FRONT_Y0 = FRONT_Y1 - S.bin80D;
+    var WALL_H_FRONT = S.wallH + S.fall;
+    var WALL_BACK = S.wallH;
+    var SOIL_TOP = S.wallH - S.soilDown;
+    return { n: 3, name: 'a planter down each side',
+             row: BINS + ' bins in two rows of two: the 140 L (on the left) and one 80 L at the fence side, two 80 L in front of them', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
+             planters: [{ outer: [[0, 0], [X_SLAB0, 0], [X_SLAB0, D_ALL], [0, D_ALL]],
+                          hole: [[T, T], [X_SLAB0 - T, T], [X_SLAB0 - T, D_ALL - T], [T, D_ALL - T]],
+                          hedge: [[X_LEFT - LOOK.hedgeW / 2, X_LEFT + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, D_ALL - T - LOOK.hedgeEnd]] },
+                        { outer: [[X_SLAB1, 0], [W_ALL, 0], [W_ALL, D_ALL], [X_SLAB1, D_ALL]],
+                          hole: [[X_SLAB1 + T, T], [W_ALL - T, T], [W_ALL - T, D_ALL - T], [X_SLAB1 + T, D_ALL - T]],
+                          hedge: [[X_RIGHT - LOOK.hedgeW / 2, X_RIGHT + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, D_ALL - T - LOOK.hedgeEnd]] }],
+             says: ['Two concrete planters, one down each side, each ' + P + ' wide overall, walls ' + T + ' thick',
+                    'Planter tops level: ' + WALL_BACK + ' above the slab at the fence side, ' + WALL_H_FRONT + ' at the open front',
+                    'Soil ' + SOIL + ' wide in each planter, ' + S.soilDown + ' below the rim'],
+             bins: [[BIN_XL, BACK140_Y0, S.bin140W, S.bin140D, S.bin140H], [BIN_XR, BACK80_Y0, S.bin80W, S.bin80D, S.bin80H],
+                    [BIN_XL, FRONT_Y0, S.bin80W, S.bin80D, S.bin80H], [BIN_XR, FRONT_Y0, S.bin80W, S.bin80D, S.bin80H]] };
+  }
+  function option4() {
+    var S = { clearW: 2500, clearD: 1500, slabT: 100, fall: 15, fenceGap: 50,
+              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
+    var W_ALL = S.clearW;
+    var D_ALL = S.clearD;
+    var FENCE = D_ALL + S.fenceGap;
+    var BINS = S.bins80 + S.bins140;
+    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
+    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
+    var BIN_Y1 = S.clearD - S.binOff;
+    var BIN80_Y0 = BIN_Y1 - S.bin80D;
+    var BIN140_Y0 = BIN_Y1 - S.bin140D;
+    var BIN140_X0 = BIN_GAP;
+    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
+    var BIN80_STEP = S.bin80W + BIN_GAP;
+    return { n: 4, name: 'no planter, the slab only', row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, planters: [], says: ['No planter: the slab alone'],
+             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
+  }
+  function row(S, x140, y140, x80, y80, step) {
+    var out = [[x140, y140, S.bin140W, S.bin140D, S.bin140H]], i;
+    for (i = 0; i < S.bins80; i++) out.push([x80 + i * step, y80, S.bin80W, S.bin80D, S.bin80H]);
+    return out;
+  }
 
   var LOOK = { fenceH: 1800, fencePast: 1500, palingW: 100, palingT: 15, palingGap: 3, railH: 75, railT: 38, postW: 125, postT: 75,
                postCrs: 2400, hedgeW: 240, hedgeUp: 450, hedgeEnd: 60, hedgeRound: 90, hedgeMesh: 18, groundFar: 14000,
                concrete: 0xb4b4b0, ground: 0x9d9d97, groundTile: 4000, leaf: 0x3a622c, binBody: 0x2b4a35, lids: [0xb3261e, 0xd9b310, 0x5d9e2a] };
+
+  var OPTS = { 1: option1, 2: option2, 3: option3, 4: option4 };
+  var qo = /[?&]opt=(\d)/.exec(location.search), first = qo && OPTS[qo[1]] ? +qo[1] : 1, cur = OPTS[first]();
 
   var renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); }
@@ -80,7 +201,7 @@
   document.body.appendChild(renderer.domElement);
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcfd8dc);
-  var cx = W_ALL * mm / 2, cz = -D_ALL * mm / 2;
+  var cx = cur.W * mm / 2, cz = -cur.D * mm / 2;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8468, 0.6));
   var sun = new THREE.DirectionalLight(0xfff4e0, 0.6);
   sun.position.set(cx + 4, 9, cz + 7);
@@ -147,7 +268,7 @@
     wheel: new THREE.MeshStandardMaterial({ color: C(0x1c1c1c), roughness: 0.85, metalness: 0 })
   };
 
-  function slabTop(y) { return y >= S.clearD ? 0 : -S.fall * (1 - y / S.clearD); }
+  function slabTop(o, y) { return y >= o.S.clearD ? 0 : -o.S.fall * (1 - y / o.S.clearD); }
   function solid(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; }
   function tint(geo, r, g, b) {
     var col = [], k; for (k = 0; k < geo.attributes.position.count; k++) col.push(r, g, b);
@@ -164,54 +285,50 @@
     m.position.set((x0 + x1) / 2 * mm, (z0 + z1) / 2 * mm, -(y0 + y1) / 2 * mm); return m;
   }
 
-  var slab = prismX([[0, -S.slabT - S.fall], [S.clearD, -S.slabT], [D_ALL, -S.slabT], [D_ALL, 0], [S.clearD, 0], [0, -S.fall]], 0, W_ALL, M.concrete);
-  scene.add(slab);
-
-  var planter = (function () {
-    var cd = S.clearD, v2 = function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); };
-    var ring = new THREE.Shape([[0, 0], [0, cd], [0, D_ALL], [W_ALL, D_ALL], [W_ALL, cd], [W_ALL, 0],
-                                [P + S.clearW, 0], [P + S.clearW, cd], [P, cd], [P, 0]].map(v2));
-    ring.holes.push(new THREE.Path([[T, T], [T, cd], [T, D_ALL - T], [W_ALL - T, D_ALL - T], [W_ALL - T, cd], [W_ALL - T, T], [W_ALL - P + T, T],
-                                    [W_ALL - P + T, cd], [W_ALL - P + T, cd + T], [P - T, cd + T], [P - T, cd], [P - T, T]].map(v2)));
-    var g = new THREE.ExtrudeGeometry(ring, { depth: (S.wallH + S.fall) * mm, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2); g.translate(0, -S.fall * mm, 0);
-    var p = g.attributes.position, k;
-    for (k = 0; k < p.count; k++) if (p.getY(k) < -S.fall * mm / 2) p.setY(k, slabTop(-p.getZ(k) / mm) * mm);
-    return solid(new THREE.Mesh(g, M.concrete));
-  })();
-  scene.add(planter);
-
-  var soil = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(
-    [[T, T], [T, D_ALL - T], [W_ALL - T, D_ALL - T], [W_ALL - T, T], [W_ALL - P + T, T], [W_ALL - P + T, S.clearD + T], [P - T, S.clearD + T], [P - T, T]]
-      .map(function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); }))), M.soil);
-  soil.geometry.rotateX(-Math.PI / 2); soil.position.y = SOIL_TOP * mm; soil.receiveShadow = true;
-  scene.add(soil);
-
-  var ground = (function () {
-    var far = LOOK.groundFar, xs = [-far, 0, W_ALL, W_ALL + far], ys = [-far, 0, S.clearD, D_ALL, D_ALL + far], pos = [], uvs = [], idx = [], n = 0, i, j;
-    function corner(c) { pos.push(c[0] * mm, slabTop(Math.max(c[1], 0)) * mm, -c[1] * mm); uvs.push(c[0] / LOOK.groundTile, c[1] / LOOK.groundTile); }
+  function build(o) {
+    var S = o.S, g = new THREE.Group(), v2 = function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); };
+    g.slab = prismX(o.D > S.clearD ? [[0, -S.slabT - S.fall], [S.clearD, -S.slabT], [o.D, -S.slabT], [o.D, 0], [S.clearD, 0], [0, -S.fall]]
+                                   : [[0, -S.slabT - S.fall], [o.D, -S.slabT], [o.D, 0], [0, -S.fall]], 0, o.W, M.concrete);
+    g.planters = new THREE.Group(); g.soils = new THREE.Group(); g.hedge = new THREE.Group(); g.bins = new THREE.Group();
+    o.planters.forEach(function (pl) {
+      var ring = new THREE.Shape(pl.outer.map(v2));
+      ring.holes.push(new THREE.Path(pl.hole.map(v2)));
+      var geo = new THREE.ExtrudeGeometry(ring, { depth: (o.top + S.fall) * mm, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, -S.fall * mm, 0);
+      var p = geo.attributes.position, k;
+      for (k = 0; k < p.count; k++) if (p.getY(k) < -S.fall * mm / 2) p.setY(k, slabTop(o, -p.getZ(k) / mm) * mm);
+      g.planters.add(solid(new THREE.Mesh(geo, M.concrete)));
+      var bed = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pl.hole.map(v2))), M.soil);
+      bed.geometry.rotateX(-Math.PI / 2); bed.position.y = o.soilTop * mm; bed.receiveShadow = true;
+      g.soils.add(bed);
+      pl.hedge.forEach(function (h) { g.hedge.add(leafy(h[0], h[1], h[2], h[3], o.soilTop - 30, o.top + LOOK.hedgeUp)); });
+    });
+    var far = LOOK.groundFar, xs = [-far, 0, o.W, o.W + far], ys = [-far, 0, S.clearD, o.D, o.D + far], pos = [], uvs = [], idx = [], n = 0, i, j;
+    function corner(c) { pos.push(c[0] * mm, slabTop(o, Math.max(c[1], 0)) * mm, -c[1] * mm); uvs.push(c[0] / LOOK.groundTile, c[1] / LOOK.groundTile); }
     for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) {
-      if (i === 1 && (j === 1 || j === 2)) continue;
+      if (ys[j + 1] === ys[j] || (i === 1 && (j === 1 || j === 2))) continue;
       [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]].forEach(corner);
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
     }
-    var g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(idx); g.computeVertexNormals();
-    var m = new THREE.Mesh(g, M.ground); m.receiveShadow = true; return m;
-  })();
-  scene.add(ground);
+    var gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    gg.setIndex(idx); gg.computeVertexNormals();
+    g.ground = new THREE.Mesh(gg, M.ground); g.ground.receiveShadow = true;
+    o.bins.forEach(function (b, k) { g.bins.add(binAt(o, b, k)); });
+    [g.slab, g.planters, g.soils, g.ground, g.hedge, g.bins].forEach(function (c) { g.add(c); });
+    return g;
+  }
 
   var fence = new THREE.Group();
   (function () {
-    var x0 = -LOOK.fencePast, pitch = LOOK.palingW + LOOK.palingGap, n = Math.floor((W_ALL + 2 * LOOK.fencePast) / pitch), x1 = x0 + n * pitch - LOOK.palingGap, i, k;
-    var yR = FENCE + LOOK.palingT, yP = yR + LOOK.railT;
+    var x0 = -LOOK.fencePast, pitch = LOOK.palingW + LOOK.palingGap, n = Math.floor((cur.W + 2 * LOOK.fencePast) / pitch), x1 = x0 + n * pitch - LOOK.palingGap, i, k;
+    var yR = cur.fence + LOOK.palingT, yP = yR + LOOK.railT;
     for (i = 0; i < n; i++) {
       var g = new THREE.BoxGeometry(LOOK.palingW * mm, LOOK.fenceH * mm, LOOK.palingT * mm), uv = g.attributes.uv, off = rnd(), t = 0.8 + rnd() * 0.32;
       for (k = 0; k < uv.count; k++) uv.setX(k, off + uv.getX(k) * 0.18);
       tint(g, t, t * (0.96 + rnd() * 0.05), t * 0.95);
       var m = solid(new THREE.Mesh(g, M.timber));
-      m.position.set((x0 + i * pitch + LOOK.palingW / 2) * mm, LOOK.fenceH / 2 * mm, -(FENCE + LOOK.palingT / 2) * mm);
+      m.position.set((x0 + i * pitch + LOOK.palingW / 2) * mm, LOOK.fenceH / 2 * mm, -(cur.fence + LOOK.palingT / 2) * mm);
       fence.add(m);
     }
     [0.14, 0.5, 0.86].forEach(function (f) {
@@ -257,18 +374,8 @@
     g.setIndex(idx); g.computeVertexNormals();
     return solid(new THREE.Mesh(g, M.hedge));
   }
-  var hedge = new THREE.Group();
-  (function () {
-    var hw = LOOK.hedgeW / 2, yc = D_ALL - P / 2, z0 = SOIL_TOP - 30, z1 = S.wallH + LOOK.hedgeUp, yEnd = yc - hw + LOOK.hedgeRound;
-    hedge.add(leafy(P / 2 - hw, P / 2 + hw, T + LOOK.hedgeEnd, yEnd, z0, z1));
-    hedge.add(leafy(W_ALL - P / 2 - hw, W_ALL - P / 2 + hw, T + LOOK.hedgeEnd, yEnd, z0, z1));
-    hedge.add(leafy(P / 2 - hw, W_ALL - P / 2 + hw, yc - hw, yc + hw, z0, z1));
-  })();
-  scene.add(hedge);
-
-  var bins = new THREE.Group();
-  function binAt(i) {
-    var g = new THREE.Group(), w = S.binW, d = S.binD, h = S.binH;
+  function binAt(o, b, i) {
+    var g = new THREE.Group(), w = b[2], d = b[3], h = b[4];
     var lidMat = new THREE.MeshStandardMaterial({ color: C(LOOK.lids[i % LOOK.lids.length]), roughness: 0.55, metalness: 0 });
     function taper(xb, fb, bb, yb, xt, ft, bt, yt, mat) {
       var geo = new THREE.BoxGeometry(1, 1, 1), p = geo.attributes.position, k;
@@ -290,37 +397,57 @@
       var br = taper(12, d - 96, d - 16, h - 82, 12, d - 96, d - 16, h - 42, M.binBody); br.position.x = sd * (w / 2 - 90) * mm; g.add(br);
       var wh = barX(100, 45, 100, d - 120, M.wheel); wh.position.x = sd * (w / 2 - 32.5) * mm; g.add(wh);
     });
-    g.userData.size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-    g.position.set((P + BIN_GAP + i * (S.binW + BIN_GAP) + w / 2) * mm, slabTop(BIN_Y0) * mm, -BIN_Y0 * mm);
-    g.rotation.x = Math.atan(S.fall / S.clearD);
+    g.userData.box = new THREE.Box3().setFromObject(g);
+    g.userData.size = g.userData.box.getSize(new THREE.Vector3());
+    g.position.set((b[0] + w / 2) * mm, slabTop(o, b[1]) * mm, -b[1] * mm);
+    g.rotation.x = Math.atan(o.S.fall / o.S.clearD);
     return g;
   }
-  for (var b = 0; b < S.bins; b++) bins.add(binAt(b));
-  scene.add(bins);
+  var built = {}, shown = null;
+  var tickBins = document.getElementById('showBins'), tickHedge = document.getElementById('showHedge');
+  var optBtns = document.querySelectorAll('#opts button'), optName = document.getElementById('optName');
+  function ticks() { shown.bins.visible = tickBins.checked; shown.hedge.visible = tickHedge.checked; }
+  function show(n) {
+    cur = OPTS[n]();
+    if (!built[n]) { built[n] = build(cur); scene.add(built[n]); }
+    Object.keys(built).forEach(function (k) { built[k].visible = +k === n; });
+    shown = built[n]; ticks(); lists(cur);
+    Array.prototype.forEach.call(optBtns, function (bt) {
+      var on = +bt.getAttribute('data-o') === n;
+      bt.classList.toggle('on', on); bt.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    optName.textContent = 'Option ' + n + ': ' + cur.name;
+    tickHedge.parentNode.style.display = cur.planters.length ? '' : 'none';
+  }
+  function linkFor(n) {
+    var s = location.search;
+    if (/[?&]opt=\d/.test(s)) return s.replace(/([?&]opt=)\d/, function (m, a) { return a + n; });
+    return s + (s ? '&' : '?') + 'opt=' + n;
+  }
 
-  (function () {
+  function lists(o) {
+    var S = o.S, has = o.planters.length > 0;
     function fill(id, rows) {
       var ul = document.getElementById(id);
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
       rows.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     }
     fill('fromSheet', [
-      'Clear slab ' + S.clearW + ' wide x ' + S.clearD + ' deep, ' + S.slabT + ' thick',
-      'Slab top falls ' + S.fall + ' to the open front; its front edge is level with the ground',
-      'One U-shaped concrete planter on the back and both sides, ' + P + ' wide overall, walls ' + T + ' thick',
-      'Planter tops level: ' + WALL_BACK + ' above the slab at the back, ' + WALL_FRONT + ' at the front',
-      'Soil ' + SOIL + ' wide, ' + S.soilDown + ' below the rim',
-      'Overall ' + W_ALL + ' x ' + D_ALL,
-      'Gap to the boundary fence ' + S.fenceGap
-    ]);
+      'Whole footprint ' + o.W + ' along the fence x ' + o.D + ' front to back: one slab, ' + S.slabT + ' thick',
+      'Clear space for the bins ' + S.clearW + ' x ' + S.clearD,
+      'Slab top falls ' + S.fall + ' to the open front; its front edge is level with the ground'
+    ].concat(o.says, [o.row, 'Gap to the boundary fence ' + S.fenceGap]));
     fill('lookOnly', [
-      S.bins + ' bins, for look / size only: 240 L, ' + S.binW + ' x ' + S.binD + ' x ' + S.binH + ' high',
-      'Fence, for look / size only: timber palings, ' + LOOK.fenceH + ' high. Its length here is not from the sheet',
-      'Hedge: low clipped hedge, about ' + LOOK.hedgeUp + ' above the rim',
+      'Bins, for size only, sizes as listed by Sulo: ' + S.bins80 + ' of 80 L, ' + S.bin80W + ' x ' + S.bin80D + ' x ' + S.bin80H + ' high; ' +
+        S.bins140 + ' of 140 L, ' + S.bin140W + ' x ' + S.bin140D + ' x ' + S.bin140H + ' high',
+      'Bin lid colours: for look only',
+      'Fence, for look / size only: timber palings, ' + LOOK.fenceH + ' high. Its length here is not from the sheet'
+    ].concat(has ? ['Hedge: low clipped hedge, about ' + LOOK.hedgeUp + ' above the rim'] : [], [
       'Concrete: light grey, smooth all over',
       'Ground: the existing driveway, plain concrete, in front of the open side (the north side). The same surface is drawn all round, for look only',
-      'Not drawn: the steel in the concrete and the drain holes under the soil'
-    ]);
-  })();
+      has ? 'Not drawn: the steel in the concrete and the drain holes under the soil' : 'Not drawn: the steel in the concrete'
+    ]));
+  }
 
   var cam = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
   var tgt = new THREE.Vector3(), sph = { r: 6, th: 0, ph: 1.2 }, R_MIN = 0.4, R_MAX = 80;
@@ -329,7 +456,7 @@
     side: { x: cx, y: 0.55, z: cz - 0.1, r: 5.6, th: Math.PI / 2, ph: 1.36 },
     back: { x: cx, y: 0.6, z: cz, r: 7.6, th: Math.PI, ph: 0.6 },
     top: { x: cx, y: 0, z: cz - 0.1, r: 33, th: 0, ph: 0.02, fov: 6 },
-    corner: { x: (W_ALL - P / 2) * mm, y: 0.28, z: -0.15, r: 2.3, th: 0.62, ph: 1.2 }
+    corner: { x: cx, y: 0.35, z: cz, r: 4.8, th: -0.7, ph: 1.02 }
   };
   (function () {
     var panel = document.getElementById('panel'), btn = document.getElementById('minBtn');
@@ -448,14 +575,17 @@
   Array.prototype.forEach.call(document.querySelectorAll('#panel button[data-v]'), function (bt) {
     bt.addEventListener('click', function () { setView(bt.getAttribute('data-v')); });
   });
-  function onOff(id, group, key) {
-    var tick = document.getElementById(id);
-    if (new RegExp('[?&]' + key + '=0').test(location.search)) tick.checked = false;
-    group.visible = tick.checked;
-    tick.addEventListener('change', function () { group.visible = tick.checked; });
-  }
-  onOff('showBins', bins, 'bins');
-  onOff('showHedge', hedge, 'hedge');
+  if (/[?&]bins=0/.test(location.search)) tickBins.checked = false;
+  if (/[?&]hedge=0/.test(location.search)) tickHedge.checked = false;
+  tickBins.addEventListener('change', ticks); tickHedge.addEventListener('change', ticks);
+  Array.prototype.forEach.call(optBtns, function (bt) {
+    bt.addEventListener('click', function () {
+      var n = +bt.getAttribute('data-o');
+      show(n);
+      try { history.replaceState(null, '', linkFor(n) + location.hash); } catch (e) {}
+    });
+  });
+  show(first);
   function resize() { renderer.setSize(window.innerWidth, window.innerHeight); cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix(); }
   window.addEventListener('resize', resize);
   resize();
@@ -466,13 +596,41 @@
     if (c.length === 6 && c.every(isFinite)) { tgt.set(c[0], c[1], c[2]); sph.r = c[3]; sph.th = c[4]; sph.ph = c[5]; place(); }
   })();
   if (/[?&]selftest=1/.test(location.search)) {
+    var walk = /[?&]walk=(\d+)/.exec(location.search);
+    if (walk) walk[1].split('').forEach(function (d) { var wb = document.querySelector('#opts button[data-o="' + d + '"]'); if (wb) wb.click(); });
     var r1 = function (v) { return Math.round(v * 10) / 10; };
+    var listed = function (id) {
+      var t = Array.prototype.map.call(document.getElementById(id).children, function (li) { return li.textContent; }), all = t.join('|'), sum = 0, i;
+      for (i = 0; i < all.length; i++) sum = (sum * 31 + all.charCodeAt(i)) % 1000003;
+      return t.length + '#' + sum;
+    };
+    var ui = ' lists ' + listed('fromSheet') + ' ' + listed('lookOnly') + ' marked ' +
+      Array.prototype.filter.call(optBtns, function (bt) { return bt.classList.contains('on'); }).map(function (bt) { return bt.getAttribute('data-o'); }).join('+') +
+      ' named "' + optName.textContent + '" hedge-tick ' + (tickHedge.parentNode.style.display === 'none' ? 'hidden' : 'shown') +
+      ' link ' + (/[?&]opt=(\d)/.exec(location.search) || [0, 'none'])[1];
     var span = function (o) { return new THREE.Box3().setFromObject(o); };
-    var bs = span(slab), bp = span(planter), bf = span(fence), b0 = bins.children[0].userData.size;
-    var drawn = ' drawn: slab ' + r1((bs.max.x - bs.min.x) / mm) + 'x' + r1((bs.max.z - bs.min.z) / mm) + 'x' + r1((bs.max.y - bs.min.y) / mm) +
-      ' planter ' + r1((bp.max.x - bp.min.x) / mm) + 'x' + r1((bp.max.z - bp.min.z) / mm) + ' top ' + r1(bp.max.y / mm) + ' foot ' + r1(bp.min.y / mm) +
-      ' soil ' + r1(soil.position.y / mm) + ' fence-gap ' + r1((bp.min.z - bf.max.z) / mm) + ' fence-top ' + r1(bf.max.y / mm) +
-      ' bin ' + r1(b0.x / mm) + 'x' + r1(b0.z / mm) + 'x' + r1(b0.y / mm) + ' bins ' + bins.children.length;
+    var bs = span(shown.slab), bf = span(fence), boxes = [], stand = [], bp = shown.planters.children.length ? span(shown.planters) : null;
+    var sz = function (a, b, c) { return r1(a / mm) + 'x' + r1(b / mm) + (c === undefined ? '' : 'x' + r1(c / mm)); };
+    shown.planters.children.forEach(function (m) {
+      var b = span(m); boxes.push(sz(b.max.x - b.min.x, b.max.z - b.min.z) + '@' + r1(b.min.x / mm) + ',' + r1(-b.max.z / mm));
+    });
+    shown.bins.children.forEach(function (c) {
+      var s = c.userData.size, bx = c.userData.box;
+      stand.push(sz(s.x, s.z, s.y) + '@' + r1((c.position.x + bx.min.x) / mm) + ',' + r1(-(c.position.z + bx.max.z) / mm));
+    });
+    var arms = '';
+    if (cur.planters.length === 1 && cur.planters[0].outer.length > 4) {
+      var ax = Infinity, ay = Infinity, pp = shown.planters.children[0].geometry.attributes.position, k;
+      for (k = 0; k < pp.count; k++) {
+        if (-pp.getZ(k) / mm < cur.S.clearD - 0.5) ax = Math.min(ax, pp.getX(k) / mm);
+        if (pp.getX(k) / mm < cur.S.clearW - 0.5) ay = Math.min(ay, -pp.getZ(k) / mm);
+      }
+      arms = ' arm-x ' + r1(ax) + ' arm-y ' + r1(ay);
+    }
+    var drawn = ' drawn: opt ' + cur.n + ' slab ' + sz(bs.max.x - bs.min.x, bs.max.z - bs.min.z, bs.max.y - bs.min.y) +
+      ' planters ' + boxes.length + ' [' + boxes.join(' ') + ']' + arms + ' top ' + (bp ? r1(bp.max.y / mm) : '-') + ' foot ' + (bp ? r1(bp.min.y / mm) : '-') +
+      ' soil ' + (bp ? r1(shown.soils.children[0].position.y / mm) : '-') + ' fence-gap ' + r1((bs.min.z - bf.max.z) / mm) +
+      ' bins ' + stand.length + ' [' + stand.join(' ') + '] fence-top ' + r1(bf.max.y / mm) + ui;
     var t0 = sph.th, r0 = sph.r, x0 = tgt.x;
     var pe = function (type, px, py, shift) {
       el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: px, clientY: py, button: 0, shiftKey: !!shift, bubbles: true }));
