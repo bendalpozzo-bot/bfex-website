@@ -223,7 +223,25 @@
       size: '300 / 400 high, random lengths 300 to 900, 30 thick', supplier: 'Barefoot Living', vary: 1, stain: 0,
       joint: [200, 181, 158], jointW: 11, lens: [300, 900], legs: [100, 300],
       pal: [[245, 235, 222], [233, 221, 206], [222, 209, 193], [213, 199, 182], [205, 189, 171], [196, 180, 162], [187, 170, 152], [178, 161, 143], [169, 151, 133]],
-      note: 'The stone is 30 thick; with its adhesive about 35 off the blockwork - to be confirmed with Barefoot Living. Shown in level courses 300 high, the stones 300 to 900 long; the real set-out is made on site.' }
+      note: 'The stone is 30 thick; with its adhesive about 35 off the blockwork - to be confirmed with Barefoot Living. Shown in level courses 300 high, the stones 300 to 900 long; the real set-out is made on site.',
+      say: { build: '30 thick stone on about 5 of adhesive, to be confirmed',
+             corners: 'corner pieces, sold by the metre, turn every outside corner of the columns',
+             supply: 'The stone is supplied only as a mix, half 300 high and half 400 high by area, and is laid 300 high: every 400 is cut down to 300, a quarter of it is offcut, and seven-eighths of what is ordered is laid. To order is therefore net x 8/7, then the 10%.',
+             fix: 'The fixing method and the adhesive bed are to be confirmed with Barefoot Living.',
+             ends: 'each end 100 to 300 long',
+             capping: 'Barefoot Living supplies a capping piece 500 x 300 x 45 for this stone; the capping size is to be confirmed, and the stone and supplier of the column caps are still to be chosen.' } },
+    { id: 'tilba', kind: 'walling', ven: 38, fmt: 'tilba', name: 'Sydney Tile Gallery Tilba Wall Cladding', label: 'Tilba Wall Cladding',
+      size: 'heights 300 to 400, lengths 300 to 900, about 30 thick', supplier: 'Sydney Tile Gallery', group: 'Sydney Tile Gallery wall cladding',
+      url: 'https://www.sydneytilegallery.com.au/products/tilba-wall-cladding/', vary: 1, stain: 0,
+      joint: [40, 37, 27], jointW: 3, lens: [300, 900], legs: [100, 300],
+      pal: [[196, 196, 188], [188, 186, 177], [182, 181, 171], [176, 176, 167], [171, 170, 161], [166, 165, 156], [160, 159, 149], [151, 151, 142], [134, 133, 124]],
+      note: 'The stone is about 30 thick; on about 8 of adhesive (5 to 10) it is drawn 38 off the blockwork - to be confirmed with Sydney Tile Gallery. Shown in level courses 300 high, the stones 300 to 900 long; the joint width and the corner pieces are stand-ins, to be confirmed with Sydney Tile Gallery; the real set-out is made on site.',
+      say: { build: 'about 30 thick stone on about 8 of adhesive (5 to 10) - a stand-in, to be confirmed with Sydney Tile Gallery',
+             corners: 'corner pieces (the supplier\'s L shaped corners), counted here by the metre of corner, turn every outside corner of the columns - how they are sold is to be confirmed with Sydney Tile Gallery',
+             supply: 'The supplier gives heights of 300 to 400 and does not say how the heights are supplied. The stone is laid 300 high, so a stone that comes higher is cut down to 300. As a stand-in the order allows for half the stone, by area, coming 400 high: a quarter of each of those is offcut, so seven-eighths of what is ordered is laid and to order is net x 8/7, then the 10% - to be confirmed with Sydney Tile Gallery.',
+             fix: 'The supplier says: "This Limestone must also be grouted and cannot be laid as a Drywall" and "We recommend using Mapei Isolastic 50 and Kerabond Grey". The adhesive bed is to be confirmed with Sydney Tile Gallery.',
+             ends: 'each end drawn 100 to 300 long - a stand-in, the sizes of the corner piece are to be confirmed with Sydney Tile Gallery. The joints are drawn 3 wide and dark, as the supplier\'s photo shows them - a stand-in: the supplier gives no joint width and says the stone must be grouted, to be confirmed with Sydney Tile Gallery',
+             capping: 'The supplier says "Corners &amp; capping are available" for this stone and gives no size, so the supplier\'s capping is not drawn; the stone and supplier of the capping and of the column caps are still to be chosen.' } }
   ];
   function stoneById(id) { for (var n = 0; n < STONES.length; n++) if (STONES[n].id === id) return STONES[n]; return STONES[0]; }
   var STEP_ROWS = [
@@ -535,7 +553,7 @@
     if (st.kind === 'drystack') return 'Dry stack stone, webbed panels (bodies)' + (st.id === 'drawn' ? '' : ', Veneer Stone ' + st.label);
     return (st.kind === 'tile' ? 'Wall tiles, travertine ' : 'Split face cladding, travertine ') + st.size + ', ' + st.label + ', ' + st.supplier;
   }
-  var RELIEF_MM = 9, stoneId = (function () { var m = /[?&]stone=(bl_bower\b|(?!bl_)\w+)/.exec(location.search); return stoneById(m ? m[1] : 'classic610').id; })(),
+  var RELIEF_MM = 9, stoneId = (function () { var m = /[?&]stone=(bl_bower\b|(?!bl_)\w+)/.exec(location.search); return stoneById(m ? m[1] : 'tilba').id; })(),
       STONE = finishMaps(stoneById(stoneId));
   var faceId = (function () { var m = /[?&]face=(\w+)/.exec(location.search); return faceById(m ? m[1] : 'classic610').id; })();
   var topId = (function () { var m = /[?&]top=(\w+)/.exec(location.search); return topById(m ? m[1] : 'path600').id; })();
@@ -930,7 +948,7 @@
     }
     box(cx0, retTop, cz0, cx1, retTop + cap.t, zF - v + retain.len + cap.over, capMat);
   })();
-  var wallSteps = { wide: 1200, riser: 190, going: 320, landing: 400 };
+  var wallSteps = { wide: 1200, riser: 190, going: 300, landing: 300 };
   (function () {
     var xf = fallA + fv, zm = (zBc + v + zF - v + retain.len) / 2;
     var halfW = wallSteps.wide / 2;
@@ -972,7 +990,7 @@
       box(nx - 85, ly, nz - 1, nx + 85, ly + 145, nz, dark, false);
       box(nx - 34, ly + 50, nz - 1.6, nx + 34, ly + 95, nz - 1.1, M.steel, false);
     })();
-    var stepLight = { w: 110, h: 44, off: wallSteps.wide / 4, poolW: 340, poolD: 380 };
+    var stepLight = { w: 110, h: 44, off: wallSteps.wide / 4, poolW: 340, poolD: 280 };
     [-1, 1].forEach(function (s) {
       var xs = xf + wallSteps.going, ys = top - 1.5 * wallSteps.riser, zs = zm + s * stepLight.off;
       box(xs, ys - stepLight.h / 2, zs - stepLight.w / 2, xs + 3, ys + stepLight.h / 2, zs + stepLight.w / 2, M.fixture, false);
@@ -1311,7 +1329,7 @@
       if (stK.kind === 'walling' && PATTERN) row(finishRowName(stK) + ' - the flat stone, laid 300 high', f2(PATTERN.qty.flat) + ' m&sup2;', f2(up(PATTERN.qty.flat * PATTERN.qty.blend)) + ' m&sup2;');
       else row(finishRowName(stK), f2(stoneFace) + ' m&sup2;', f2(up(stoneFace)) + ' m&sup2;');
       if (stK.kind === 'split') row('Split face corners, at every outside corner', f2(cornerM) + ' m', f2(up(cornerM)) + ' m');
-      if (stK.kind === 'walling') row('Bower Blend walling corner pieces - the outside corners of the columns, laid 300 high', f2(PATTERN ? PATTERN.qty.corner : cornerM) + ' m', f2(up(PATTERN ? PATTERN.qty.corner * PATTERN.qty.blend : cornerM)) + ' m');
+      if (stK.kind === 'walling') row(stK.label + ' corner pieces - the outside corners of the columns, laid 300 high', f2(PATTERN ? PATTERN.qty.corner : cornerM) + ' m', f2(up(PATTERN ? PATTERN.qty.corner * PATTERN.qty.blend : cornerM)) + ' m');
     }
     row(stK.kind === 'drystack' ? 'Dark tile adhesive for the stone (dry joint)' : (stK.kind === 'walling' ? 'Adhesive for the walling, to be confirmed with the supplier' : 'Tile adhesive for the wall ' + (stK.kind === 'tile' ? 'tiles' : 'cladding')), f2(stoneFace) + ' m&sup2;');
     row('Capping to the walls, ' + (W.block + 2 * v + 2 * W.capO) + ' wide *', f2(capRun / 1000) + ' m', f2(up(capRun / 1000)) + ' m');
@@ -1355,7 +1373,7 @@
       'Capping and column caps are the supplier\'s matching pieces: capping 280-300 wide, 35-45 thick; its listed pier cap is 390 square, smaller than the 490 drawn. The column caps are shallow pyramids rising 30 to the centre on a 40 rim; on C2 and C3 the cap is flat, for the three arbor posts on each - to be confirmed. Colour, dry or 8-12 mortar joint, sealer and any mechanical fixing to be confirmed. ';
     var vB = W.block + 2 * v, vC = W.col + 2 * v, capWide = W.block + 2 * v + 2 * W.capO, capSq = W.col + 2 * v + 2 * W.capO;
     var finishFoot = stK.kind === 'drystack' ? DRY_FOOT :
-      stK.kind === 'walling' ? 'The walling (' + stK.label + ', ' + stK.size + ', ' + stK.supplier + ') covers the walls and the columns above the ground: both faces of the walls and the columns; at about ' + v + ' off the blockwork (30 thick stone on about 5 of adhesive, to be confirmed) the walls finish ' + vB + ' thick and the columns ' + vC + '. Net is counted from the stones as drawn, whole pieces: the flat walling covers the walls and carries on across the column fronts below the wall top; corner pieces, sold by the metre, turn every outside corner of the columns. The stone is supplied only as a mix, half 300 high and half 400 high by area, and is laid 300 high: every 400 is cut down to 300, a quarter of it is offcut, and seven-eighths of what is ordered is laid. To order is therefore net x 8/7, then the 10%. The adhesive is counted on the whole clad face. The fixing method and the adhesive bed are to be confirmed with Barefoot Living. The courses are drawn 300 high and the flat stones 300 to 900 long; one corner piece turns each outside corner of a column, each end 100 to 300 long. The stone pattern (in the menu, under the stone) shows every stone as drawn; it is a guide to the look, and the real set-out is made on site. Capping ' + capWide + ' wide and column caps ' + capSq + ' square follow this build-up with a 10 overhang. Barefoot Living supplies a capping piece 500 x 300 x 45 for this stone; the capping size is to be confirmed, and the stone and supplier of the column caps are still to be chosen. The column caps are shallow pyramids rising 30 to the centre on a 40 rim; on C2 and C3 the cap is flat, for the three arbor posts on each - to be confirmed. Colour, joint, sealer and any mechanical fixing to be confirmed. ' :
+      stK.kind === 'walling' ? 'The walling (' + stK.label + ', ' + stK.size + ', ' + stK.supplier + ') covers the walls and the columns above the ground: both faces of the walls and the columns; at about ' + v + ' off the blockwork (' + stK.say.build + ') the walls finish ' + vB + ' thick and the columns ' + vC + '. Net is counted from the stones as drawn, whole pieces: the flat walling covers the walls and carries on across the column fronts below the wall top; ' + stK.say.corners + '. ' + stK.say.supply + ' The adhesive is counted on the whole clad face. ' + stK.say.fix + ' The courses are drawn 300 high and the flat stones 300 to 900 long; one corner piece turns each outside corner of a column, ' + stK.say.ends + '. The stone pattern (in the menu, under the stone) shows every stone as drawn; it is a guide to the look, and the real set-out is made on site. Capping ' + capWide + ' wide and column caps ' + capSq + ' square follow this build-up with a 10 overhang. ' + stK.say.capping + ' The column caps are shallow pyramids rising 30 to the centre on a 40 rim; on C2 and C3 the cap is flat, for the three arbor posts on each - to be confirmed. Colour, joint, sealer and any mechanical fixing to be confirmed. ' :
       (stK.kind === 'tile' ? 'The wall tiles (' + stK.label + ', ' + stK.size + ', ' + stK.supplier + ') cover the walls and the columns above the ground: both faces of the walls and the columns; they stand ' + v + ' off the blockwork (12 tile on about 8 of adhesive), so the walls finish ' + vB + ' thick and the columns ' + vC + '. The area is the clad face, net; outside corners are cut and butted or mitred, so there are no corner pieces. '
         : 'The split face cladding (' + stK.label + ', ' + stK.size + ', ' + stK.supplier + ') covers the walls and the columns above the ground: both faces of the walls and the columns; at about ' + v + ' off the blockwork (20 thick stone on about 5 of adhesive, to be confirmed) the walls finish ' + vB + ' thick and the columns ' + vC + '. The area is the clad face, net; the corner pieces are sold by the metre and counted on top of it - check the take-off with the supplier. ') +
       'Capping ' + capWide + ' wide and column caps ' + capSq + ' square follow this build-up with a 10 overhang; their stone and supplier are still to be chosen. The column caps are shallow pyramids rising 30 to the centre on a 40 rim; on C2 and C3 the cap is flat, for the three arbor posts on each - to be confirmed. Colour, grout or joint, sealer and any mechanical fixing to be confirmed. ';
@@ -1369,7 +1387,7 @@
       'The step tops (' + stepText(tK) + ') cover the capping of the retaining wall (' + (retain.wide + 2 * cap.over) + ' wide, ' + cap.t + ' thick, ' + cap.over + ' overhang), the step tread and the landing' + (tK.id === 'path600' ? '' : ', laid with the long side along the wall') + '. ' +
       (fK.kind === 'limestone' || tK.kind === 'limestone' ? 'Barefoot Living limestone: no size is published - drawn 12 thick, to be confirmed with Barefoot Living' +
         (tK.kind === 'limestone' ? '; shown online as wall cladding, so its use as capping or tread is to be confirmed with Barefoot Living' : '') + '. ' : '');
-    out.innerHTML = '<div class="mnote">Measured from this model; sizes in millimetres. Net is as drawn. To order adds 10% for cuts and breakage' + (stK.kind === 'walling' ? '; the Bower Blend walling and its corner pieces are first multiplied by 8/7 (see the note under the list)' : '') + (stK.kind === 'drystack' || fK.kind === 'drystack' ? ', and 15% on the dry stack stone (the supplier\'s allowance for dry joints)' : '') + '.</div>' +
+    out.innerHTML = '<div class="mnote">Measured from this model; sizes in millimetres. Net is as drawn. To order adds 10% for cuts and breakage' + (stK.kind === 'walling' ? '; the ' + stK.label + ' and its corner pieces are first multiplied by 8/7 (see the note under the list)' : '') + (stK.kind === 'drystack' || fK.kind === 'drystack' ? ', and 15% on the dry stack stone (the supplier\'s allowance for dry joints)' : '') + '.</div>' +
       '<table><tr><th>Material</th><th>Net</th><th>To order</th></tr>' + rows.join('') + '</table>' +
       '<div class="mnote">* size indicative, to be confirmed. Blocks are counted at ' + (1e6 / perBlock) + ' to the square metre of wall, from the footing to the top, ' +
       'with ' + take.colBlocks + ' to a course in each column. Bars are measured from ' + take.barUp + ' above the underside of the footing to the top of the blockwork, ' +
@@ -1552,10 +1570,16 @@
   })();
   (function () {
     var sel = document.getElementById('stoneSel'), note = document.getElementById('stoneNote');
+    STONES.forEach(function (st) {   // a stone with a menu group of its own (st.group) leads the wall menu; the groups by kind follow
+      if (!st.group) return;
+      var og = document.createElement('optgroup'), o = document.createElement('option');
+      o.value = st.id; o.textContent = st.name; og.appendChild(o);
+      og.label = st.group + ', ' + st.ven + ' off the blocks'; sel.appendChild(og);
+    });
     [['drystack', 'Veneer Stone dry stack'], ['tile', 'Travertine tile'], ['split', 'Travertine split face'], ['walling', 'Barefoot Living walling']].forEach(function (gr) {
       var og = document.createElement('optgroup'), ven = 0;
       STONES.forEach(function (st) {
-        if (st.kind !== gr[0]) return;
+        if (st.kind !== gr[0] || st.group) return;
         var o = document.createElement('option'); o.value = st.id; ven = st.ven;
         o.textContent = st.kind === 'drystack' ? (st.id === 'drawn' ? 'Dry stack, colour as first drawn' : st.label) : st.name;
         og.appendChild(o);
@@ -1633,6 +1657,7 @@
     var body = document.getElementById('patBody'), ln = document.getElementById('patLines'), built = false, st = stoneById(stoneId),
         SC = 0.2, E = PATTERN.E, zf = PATTERN.zf, zb = PATTERN.zb, G = PATTERN.G;
     pb.hidden = false;
+    ov.querySelector('.pbar b').textContent = 'Stone pattern \u2013 ' + st.label;   // the panel's title names the stone picked; set when the page starts
     PATTERN.query = function () {   // what a rebuild of the page must carry over
       var q = [];
       if (ln.checked) q.push('lines=1');
