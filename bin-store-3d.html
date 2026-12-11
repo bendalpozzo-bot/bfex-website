@@ -26,6 +26,13 @@
   #panel #opts button:last-child { margin-right: 0; }
   #panel #opts button.on { background: #2b4a35; border-color: #2b4a35; color: #fff; }
   #optName { margin: 6px 0; font-weight: bold; }
+  #design { margin: 0 0 4px; }
+  #lvlHead { margin-top: 6px; font-size: 12px; color: #444; }
+  #gateHead { margin-top: 8px; font-size: 12px; color: #444; }
+  #gateOpts { display: flex; margin-top: 4px; }
+  #panel #gateOpts button { flex: 1; margin: 0 4px 0 0; padding: 7px 0; font-weight: bold; border: 2px solid #9a9a9a; border-radius: 4px; background: #f1f1f1; color: #222; }
+  #panel #gateOpts button:last-child { margin-right: 0; }
+  #panel #gateOpts button.on { background: #2b4a35; border-color: #2b4a35; color: #fff; }
   #stamp { position: fixed; right: 12px; bottom: 10px; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;
            color: #8a1c1c; background: rgba(255,255,255,.88); }
   #err { display: none; position: fixed; inset: 0; padding: 40px; background: #fff; font-size: 18px; }
@@ -35,15 +42,20 @@
 <div id="panel">
   <button class="minbtn" id="minBtn" type="button" title="Minimise the menu" aria-label="Minimise the menu" aria-expanded="true">&minus;</button>
   <h1>Bin store &ndash; 3D view</h1>
-  <div id="opts"><button type="button" data-o="1">Option 1</button><button type="button" data-o="2">Option 2</button><button type="button" data-o="3">Option 3</button><button type="button" data-o="4">Option 4</button></div>
+  <div id="design">The chosen design: the bins in one row along the back, and a parcel letterbox set into a pier at the right front, facing the road; a timber paling fence along the back, and down the right side, facing the road, a fence of white palings level with the pier’s top. On level B, a white gate stands in front of each bin: the gate tops line up level, and the palings are evenly spaced.</div>
+  <div id="lvlHead">The slab: three ways to set its level</div>
+  <div id="opts"><button type="button" data-o="1">Level A</button><button type="button" data-o="2">Level B</button><button type="button" data-o="3">Level C</button></div>
   <div id="optName"></div>
   <span class="hint">Drag to turn &middot; two fingers (or right-drag) to slide &middot; pinch or scroll to zoom &middot; double-tap a spot to turn round it.</span>
   <div>
-    <button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="top">From above</button><button data-v="corner">Corner</button>
+    <button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="top">From above</button><button data-v="corner">Corner</button><button data-v="road">Letterbox, road side</button>
   </div>
+  <div id="gateBox"><div id="gateHead">The gates on level B: choose the side they hang from</div>
+  <div id="gateOpts"><button type="button" data-h="L">Hinged on the left</button><button type="button" data-h="R">Hinged on the right</button></div>
+  <button type="button" id="gateShut">Shut the gates</button></div>
   <label><input type="checkbox" id="showBins" checked> Show the bins</label>
   <label><input type="checkbox" id="showHedge" checked> Show the hedge</label>
-  <h2>From the sheet</h2>
+  <h2>Concept sizes, not yet drawn on a sheet</h2>
   <ul id="fromSheet"></ul>
   <h2>For look / size only</h2>
   <ul id="lookOnly"></ul>
@@ -59,137 +71,124 @@
   var mm = 0.001;
 
   function option1() {
-    var S = { clearW: 2500, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 10, soilDown: 50, fenceGap: 50,
-              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
-    var P = S.planter;
-    var T = S.wall;
-    var W_ALL = S.clearW;
-    var D_ALL = S.clearD + P;
-    var SOIL = P - 2 * T;
-    var Y_SOIL = S.clearD + P / 2;
-    var FENCE = D_ALL + S.fenceGap;
-    var BINS = S.bins80 + S.bins140;
-    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
-    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
-    var BIN_Y1 = S.clearD - S.binOff;
-    var BIN80_Y0 = BIN_Y1 - S.bin80D;
-    var BIN140_Y0 = BIN_Y1 - S.bin140D;
-    var BIN140_X0 = BIN_GAP;
-    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
-    var BIN80_STEP = S.bin80W + BIN_GAP;
-    var WALL_BACK = S.wallH;
-    var SOIL_TOP = S.wallH - S.soilDown;
-    return { n: 1, name: 'a planter along the fence side', row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
-             planters: [{ outer: [[0, S.clearD], [W_ALL, S.clearD], [W_ALL, D_ALL], [0, D_ALL]],
-                          hole: [[T, S.clearD + T], [W_ALL - T, S.clearD + T], [W_ALL - T, D_ALL - T], [T, D_ALL - T]],
-                          hedge: [[T + LOOK.hedgeEnd, W_ALL - T - LOOK.hedgeEnd, Y_SOIL - LOOK.hedgeW / 2, Y_SOIL + LOOK.hedgeW / 2]] }],
-             says: ['One concrete planter along the fence side, ' + P + ' wide overall, walls ' + T + ' thick, ' + WALL_BACK + ' high above the slab',
-                    'Soil ' + SOIL + ' wide, ' + S.soilDown + ' below the rim'],
-             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
-  }
-  function option2() {
-    var S = { clearW: 2000, clearD: 1000, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 10, soilDown: 50, fenceGap: 50,
-              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
-    var P = S.planter;
-    var T = S.wall;
-    var W_ALL = S.clearW + P;
-    var D_ALL = S.clearD + P;
-    var SOIL = P - 2 * T;
-    var Y_SOIL = S.clearD + P / 2;
-    var FENCE = D_ALL + S.fenceGap;
-    var BINS = S.bins80 + S.bins140;
-    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
-    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
-    var BIN_Y1 = S.clearD - S.binOff;
-    var BIN80_Y0 = BIN_Y1 - S.bin80D;
-    var BIN140_Y0 = BIN_Y1 - S.bin140D;
-    var BIN140_X0 = BIN_GAP;
-    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
-    var BIN80_STEP = S.bin80W + BIN_GAP;
-    var X_SIDE = S.clearW + P / 2;
-    var WALL_BACK = S.wallH;
-    var WALL_FRONT = S.wallH + S.fall;
-    var SOIL_TOP = S.wallH - S.soilDown;
-    return { n: 2, name: 'a planter along the fence side and down the right side',
-             row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
-             planters: [{ outer: [[0, S.clearD], [S.clearW, S.clearD], [S.clearW, 0], [W_ALL, 0], [W_ALL, S.clearD], [W_ALL, D_ALL], [0, D_ALL]],
-                          hole: [[T, S.clearD + T], [S.clearW + T, S.clearD + T], [S.clearW + T, S.clearD], [S.clearW + T, T], [W_ALL - T, T],
-                                 [W_ALL - T, S.clearD], [W_ALL - T, D_ALL - T], [T, D_ALL - T]],
-                          hedge: [[T + LOOK.hedgeEnd, X_SIDE, Y_SOIL - LOOK.hedgeW / 2, Y_SOIL + LOOK.hedgeW / 2],
-                                  [X_SIDE - LOOK.hedgeW / 2, X_SIDE + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, Y_SOIL + LOOK.hedgeW / 2]] }],
-             says: ['One L-shaped concrete planter, along the fence side and down the right side, ' + P + ' wide overall, walls ' + T + ' thick',
-                    'Planter top level all round: ' + WALL_BACK + ' above the slab at the fence side, ' + WALL_FRONT + ' at the open front',
-                    'Soil ' + SOIL + ' wide, one bed round the corner, ' + S.soilDown + ' below the rim'],
-             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
-  }
-  function option3() {
-    var S = { clearW: 1500, clearD: 1500, planter: 500, wall: 100, wallH: 600, slabT: 100, fall: 15, soilDown: 50, fenceGap: 50,
-              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50, binSide: 150 };
-    var P = S.planter;
-    var T = S.wall;
-    var W_ALL = P + S.clearW + P;
-    var D_ALL = S.clearD;
-    var SOIL = P - 2 * T;
-    var X_SLAB0 = P;
-    var X_SLAB1 = P + S.clearW;
-    var X_LEFT = P / 2;
-    var X_RIGHT = X_SLAB1 + P / 2;
-    var FENCE = D_ALL + S.fenceGap;
-    var BINS = S.bins80 + S.bins140;
-    var BIN_XL = X_SLAB0 + S.binSide;
-    var BIN_XR = X_SLAB1 - S.binSide - S.bin80W;
-    var BACK_Y1 = D_ALL - S.binOff;
-    var BACK140_Y0 = BACK_Y1 - S.bin140D;
-    var BACK80_Y0 = BACK_Y1 - S.bin80D;
-    var FRONT_Y1 = BACK140_Y0 - S.binOff;
-    var FRONT_Y0 = FRONT_Y1 - S.bin80D;
-    var WALL_H_FRONT = S.wallH + S.fall;
-    var WALL_BACK = S.wallH;
-    var SOIL_TOP = S.wallH - S.soilDown;
-    return { n: 3, name: 'a planter down each side',
-             row: BINS + ' bins in two rows of two: the 140 L (on the left) and one 80 L at the fence side, two 80 L in front of them', S: S, W: W_ALL, D: D_ALL, fence: FENCE, top: WALL_BACK, soilTop: SOIL_TOP,
-             planters: [{ outer: [[0, 0], [X_SLAB0, 0], [X_SLAB0, D_ALL], [0, D_ALL]],
-                          hole: [[T, T], [X_SLAB0 - T, T], [X_SLAB0 - T, D_ALL - T], [T, D_ALL - T]],
-                          hedge: [[X_LEFT - LOOK.hedgeW / 2, X_LEFT + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, D_ALL - T - LOOK.hedgeEnd]] },
-                        { outer: [[X_SLAB1, 0], [W_ALL, 0], [W_ALL, D_ALL], [X_SLAB1, D_ALL]],
-                          hole: [[X_SLAB1 + T, T], [W_ALL - T, T], [W_ALL - T, D_ALL - T], [X_SLAB1 + T, D_ALL - T]],
-                          hedge: [[X_RIGHT - LOOK.hedgeW / 2, X_RIGHT + LOOK.hedgeW / 2, T + LOOK.hedgeEnd, D_ALL - T - LOOK.hedgeEnd]] }],
-             says: ['Two concrete planters, one down each side, each ' + P + ' wide overall, walls ' + T + ' thick',
-                    'Planter tops level: ' + WALL_BACK + ' above the slab at the fence side, ' + WALL_H_FRONT + ' at the open front',
-                    'Soil ' + SOIL + ' wide in each planter, ' + S.soilDown + ' below the rim'],
-             bins: [[BIN_XL, BACK140_Y0, S.bin140W, S.bin140D, S.bin140H], [BIN_XR, BACK80_Y0, S.bin80W, S.bin80D, S.bin80H],
-                    [BIN_XL, FRONT_Y0, S.bin80W, S.bin80D, S.bin80H], [BIN_XR, FRONT_Y0, S.bin80W, S.bin80D, S.bin80H]] };
-  }
-  function option4() {
-    var S = { clearW: 2500, clearD: 1500, slabT: 100, fall: 15, fenceGap: 50,
-              bins80: 3, bins140: 1, bin80W: 450, bin80D: 510, bin80H: 840, bin140W: 535, bin140D: 615, bin140H: 915, binOff: 50 };
-    var W_ALL = S.clearW;
+    var S = { clearW: 2774, clearD: 1500, slabT: 100, fall: 15, fenceGap: 50, rise: 300, riseOver: 2500, cFlushX: 860, cStrip: 600,
+              sideW: 750, pierH: 1200, pierSide: 100, fenceTop: 1300, taperB: 600, frontFenceH: 1200,
+              binOff: 50, bigW: 580, bigD: 750, bigH: 1010, mids: 2, midW: 530, midD: 620, midH: 880, litW: 440, litD: 520, litH: 810,
+              lbPanelW: 510, lbPanelH: 385, lbBoxW: 470, lbBoxH: 765, lbUpperH: 330, lbD: 350, lbLowerD: 230, lbLowerSet: 120, lbSlot: 355, lbUp: 350,
+              gateH: 1200, gatePost: 50, gateGap: 10, gateUnder: 50, gateOpen: 631 };
+    var W_ALL = S.clearW + S.sideW;
     var D_ALL = S.clearD;
     var FENCE = D_ALL + S.fenceGap;
-    var BINS = S.bins80 + S.bins140;
-    var ROW = S.bins80 * S.bin80W + S.bins140 * S.bin140W;
-    var BIN_GAP = (S.clearW - ROW) / (BINS + 1);
+    var SLOPE_X = S.rise / S.riseOver;
+    var GROUND_R = SLOPE_X * S.clearW;
+    var STRIP = S.sideW - S.lbD;
+    var X_PIER = S.clearW + STRIP;
+    var PIER_L = S.lbPanelW + 2 * S.pierSide;
+    var PIER_TOP = GROUND_R + S.pierH;
+    var SIDE_TOP = GROUND_R + S.frontFenceH;
+    var BINS = 2 + S.mids;
+    var SECTION = S.gatePost + S.gateOpen;
+    var GATE_P2 = SECTION;
+    var GATE_P3 = GATE_P2 + SECTION;
+    var GATE_P4 = GATE_P3 + SECTION;
+    var GATE_P5 = S.clearW - S.gatePost;
     var BIN_Y1 = S.clearD - S.binOff;
-    var BIN80_Y0 = BIN_Y1 - S.bin80D;
-    var BIN140_Y0 = BIN_Y1 - S.bin140D;
-    var BIN140_X0 = BIN_GAP;
-    var BIN80_X0 = BIN140_X0 + S.bin140W + BIN_GAP;
-    var BIN80_STEP = S.bin80W + BIN_GAP;
-    return { n: 4, name: 'no planter, the slab only', row: BINS + ' bins in one row, the 140 L at the left end as seen from the open front', S: S, W: W_ALL, D: D_ALL, fence: FENCE, planters: [], says: ['No planter: the slab alone'],
-             bins: row(S, BIN140_X0, BIN140_Y0, BIN80_X0, BIN80_Y0, BIN80_STEP) };
+    var BIG_X0 = S.gatePost + (S.gateOpen - S.bigW) / 2;
+    var MID_X0 = GATE_P2 + S.gatePost + (S.gateOpen - S.midW) / 2;
+    var MID_STEP = SECTION;
+    var LIT_X0 = GATE_P4 + S.gatePost + (S.gateOpen - S.litW) / 2;
+    var BIG_Y0 = BIN_Y1 - S.bigD;
+    var MID_Y0 = BIN_Y1 - S.midD;
+    var LIT_Y0 = BIN_Y1 - S.litD;
+    var PAD_E1 = GATE_P2 + S.gatePost / 2;
+    var PAD_E2 = GATE_P3 + S.gatePost / 2;
+    var PAD_E3 = GATE_P4 + S.gatePost / 2;
+    var PAD_TOP1 = SLOPE_X * PAD_E1 / 2;
+    var PAD_TOP2 = SLOPE_X * (PAD_E1 + PAD_E2) / 2;
+    var PAD_TOP3 = SLOPE_X * (PAD_E2 + PAD_E3) / 2;
+    var PAD_TOP4 = SLOPE_X * (PAD_E3 + S.clearW) / 2;
+    var C_LEVEL = SLOPE_X * S.cFlushX;
+    var LB_Y0 = S.pierSide;
+    var LB_Y1 = LB_Y0 + S.lbPanelW;
+    var LB_BOX_Y0 = LB_Y0 + (S.lbPanelW - S.lbBoxW) / 2;
+    var LB_LOW_H = S.lbBoxH - S.lbUpperH;
+    var LB_Z0 = GROUND_R + S.lbUp;
+    var LB_Z1 = LB_Z0 + S.lbBoxH;
+    var LB_OVER = S.lbBoxH + (S.lbPanelH - S.lbUpperH) / 2;
+    var LB_PZ1 = LB_Z0 + LB_OVER;
+    var LB_PZ0 = LB_PZ1 - S.lbPanelH;
+    var LB_LOW_X0 = W_ALL - S.lbLowerSet - S.lbLowerD;
+    var SLOPE = S.clearD / S.fall;
+    var GATE_Y = S.taperB;
+    var GATE_O1 = GATE_P2 - S.gatePost;
+    var GATE_O2 = GATE_P3 - GATE_P2 - S.gatePost;
+    var GATE_O3 = GATE_P4 - GATE_P3 - S.gatePost;
+    var GATE_O4 = GATE_P5 - GATE_P4 - S.gatePost;
+    var GATE_L1 = GATE_O1 - 2 * S.gateGap;
+    var GATE_L2 = GATE_O2 - 2 * S.gateGap;
+    var GATE_L3 = GATE_O3 - 2 * S.gateGap;
+    var GATE_L4 = GATE_O4 - 2 * S.gateGap;
+    var GATE_TOP = PAD_TOP1 + S.fall * S.taperB / S.clearD + S.gateH;
+    var GATE_H1 = S.gateH - S.gateUnder;
+    var GATE_H2 = GATE_H1 + PAD_TOP1 - PAD_TOP2;
+    var GATE_H3 = GATE_H1 + PAD_TOP1 - PAD_TOP3;
+    var GATE_H4 = GATE_H1 + PAD_TOP1 - PAD_TOP4;
+    return { S: S, W: W_ALL, D: D_ALL, fence: FENCE, gr: GROUND_R, k: SLOPE_X, strip: STRIP, xPier: X_PIER, pierL: PIER_L,
+             pierTop: PIER_TOP, sideTop: SIDE_TOP, slope: SLOPE,
+             pads: [PAD_E1, PAD_E2, PAD_E3], padTops: [PAD_TOP1, PAD_TOP2, PAD_TOP3, PAD_TOP4], cLevel: C_LEVEL,
+             bins: [[BIG_X0, BIG_Y0, S.bigW, S.bigD, S.bigH], [MID_X0, MID_Y0, S.midW, S.midD, S.midH], [MID_X0 + MID_STEP, MID_Y0, S.midW, S.midD, S.midH],
+                    [LIT_X0, LIT_Y0, S.litW, S.litD, S.litH]],
+             lb: { y0: LB_Y0, y1: LB_Y1, by0: LB_BOX_Y0, lowH: LB_LOW_H, z0: LB_Z0, z1: LB_Z1, pz0: LB_PZ0, pz1: LB_PZ1, lowX0: LB_LOW_X0 },
+             gates: { y: GATE_Y, top: GATE_TOP, heights: [GATE_H1, GATE_H2, GATE_H3, GATE_H4], posts: [0, GATE_P2, GATE_P3, GATE_P4, GATE_P5], opens: [GATE_O1, GATE_O2, GATE_O3, GATE_O4],
+                      leaves: [[S.gatePost + S.gateGap, GATE_L1], [GATE_P2 + S.gatePost + S.gateGap, GATE_L2], [GATE_P3 + S.gatePost + S.gateGap, GATE_L3],
+                               [GATE_P4 + S.gatePost + S.gateGap, GATE_L4]] } };
   }
-  function row(S, x140, y140, x80, y80, step) {
-    var out = [[x140, y140, S.bin140W, S.bin140D, S.bin140H]], i;
-    for (i = 0; i < S.bins80; i++) out.push([x80 + i * step, y80, S.bin80W, S.bin80D, S.bin80H]);
-    return out;
+  function design(n) {
+    var o = option1(), S = o.S, k = o.k, lv = 'ABC'.charAt(n - 1), r = function (v) { return Math.round(v * 10) / 10; };
+    function gh(x) { return x <= 0 ? 0 : x >= S.clearW ? o.gr : k * x; }
+    function tilt(y) { return S.fall * y / S.clearD; }
+    o.n = n; o.lv = lv; o.gh = gh; o.lean = 0; o.foot = o.gr;
+    if (lv === 'A') {
+      o.name = 'the slab follows the driveway’s fall';
+      o.slabTop = function (x, y) { return gh(x) + tilt(y); };
+      o.lean = Math.atan(k);
+      o.says = ['Slab level A: it follows the driveway’s fall, flush with the driveway all along the front',
+                'The bins stand on the slope and lean about ' + r(o.lean * 180 / Math.PI) + ' degrees sideways'];
+    } else if (lv === 'B') {
+      var e = [0].concat(o.pads, [S.clearW]), lip = 0, j;
+      for (j = 0; j < 4; j++) lip = Math.max(lip, Math.abs(o.padTops[j] - gh(e[j])), Math.abs(o.padTops[j] - gh(e[j + 1])));
+      o.name = 'a level pad under each bin';
+      o.taper = function (t) { return function (x, y) { return y >= S.taperB ? t + tilt(y) : gh(x) + (t + tilt(S.taperB) - gh(x)) * y / S.taperB; }; };
+      o.slabTop = function (x, y) { var i = 0; while (i < 4 && x >= e[i + 1]) i++; return o.taper(i < 4 ? o.padTops[i] : o.gr)(x, y); };
+      o.says = ['Slab level B: a level pad under each bin, each level with the driveway at its middle; the pads meet at the gate posts’ centres',
+                'Steps between the pads ' + r(o.padTops[1] - o.padTops[0]) + ' / ' + r(o.padTops[2] - o.padTops[1]) + ' / ' + r(o.padTops[3] - o.padTops[2]) +
+                ', rising to the right; the front ' + S.taperB + ' slopes to meet the driveway all along the front, so there is no lip (the slope takes up at most ' + r(lip) + ')',
+                'Gates on level B: four white gates, one in front of each bin, hung on the front of the level pads, ' + o.gates.y + ' in from the driveway; ' +
+                'their tops on one level line, ' + S.gateH + ' above the left (big bin’s) pad, so the gates are ' + o.gates.heights.map(r).join(' / ') + ' high, each with a ' + S.gateUnder + ' gap under it; posts ' + S.gatePost + ' square on the pad edges, their tops level with the gates; the row in four sections of the same width, each bin centred in its own; clear openings ' +
+                o.gates.opens.join(' / ') + ' for bins ' + [S.bigW, S.midW, S.midW, S.litW].join(' / ') + ' wide; gates ' + o.gates.leaves.map(function (l) { return l[1]; }).join(' / ') + ' wide; each gate’s palings evenly spaced, ' + LOOK.palingGap + ' apart, their widths fitted to the gate',
+                'Two versions of the gates: all hinged on the left, or all hinged on the right; each opens outwards toward the driveway, over the sloping front, ' +
+                'and clears it with the ' + S.gateUnder + ' gap; the open strip beside the pier has no gate, so the letterbox’s back door stays reachable'];
+    } else {
+      o.name = 'one level slab under all the bins';
+      o.foot = o.cLevel;
+      o.slabTop = function (x, y) {
+        return y >= S.cStrip ? o.cLevel + S.fall * (y - S.cStrip) / S.clearD : gh(x) + (o.cLevel - gh(x)) * y / S.cStrip;
+      };
+      o.says = ['Slab level C: one level slab under all the bins, flush with the driveway ' + S.cFlushX + ' from the left end: ' +
+                r(o.cLevel) + ' above it at the left end, ' + r(o.gr - o.cLevel) + ' below it at the right end',
+                'Its front ' + S.cStrip + ' slopes to meet the driveway all along the front; the pier stands down to the slab'];
+    }
+    o.stand = o.bins.map(function (b) { return b.concat([o.slabTop(b[0] + b[2] / 2, b[1])]); });
+    return o;
   }
 
   var LOOK = { fenceH: 1800, fencePast: 1500, palingW: 100, palingT: 15, palingGap: 3, railH: 75, railT: 38, postW: 125, postT: 75,
                postCrs: 2400, hedgeW: 240, hedgeUp: 450, hedgeEnd: 60, hedgeRound: 90, hedgeMesh: 18, groundFar: 14000,
-               concrete: 0xb4b4b0, ground: 0x9d9d97, groundTile: 4000, leaf: 0x3a622c, binBody: 0x2b4a35, lids: [0xb3261e, 0xd9b310, 0x5d9e2a] };
+               concrete: 0xb4b4b0, ground: 0x9d9d97, groundTile: 4000, leaf: 0x3a622c, binBody: 0x2b4a35, lids: [0xb3261e, 0xd9b310, 0x5d9e2a],
+               steel: 0xc9cdd0, black: 0x1d1d1d, door: 0x3a3a3a, lbPlate: 3, lbLine: 5, lbDoorIn: 30, lbDoorTop: 130, lbSlotDown: 92.5, lbSlotH: 14, skirt: 400 };
 
-  var OPTS = { 1: option1, 2: option2, 3: option3, 4: option4 };
-  var qo = /[?&]opt=(\d)/.exec(location.search), first = qo && OPTS[qo[1]] ? +qo[1] : 1, cur = OPTS[first]();
+  var OPTS = { 1: 'A', 2: 'B', 3: 'C' };
+  var qo = /[?&]opt=(\d)/.exec(location.search), first = qo && OPTS[qo[1]] ? +qo[1] : 2, cur = design(first);
 
   var renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); }
@@ -258,6 +257,16 @@
       g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v - 4) + ',0.14)'; g.fillRect(r2() * w, r2() * h, 1, 1);
     }
   });
+  var palingTex = canvasTex(512, 512, function (g, w, h) {
+    var s = 4111, r2 = function () { s = (s * 16807) % 2147483647; return s / 2147483647; }, i, b;
+    g.fillStyle = '#efeee9'; g.fillRect(0, 0, w, h);
+    for (b = 0; b < 10; b++) {
+      var x0 = b * w / 10, t = 228 + Math.floor(r2() * 16);
+      g.fillStyle = 'rgb(' + t + ',' + t + ',' + (t - 4) + ')'; g.fillRect(x0 + 2, 0, w / 10 - 4, h);
+      for (i = 0; i < 14; i++) { g.fillStyle = 'rgba(120,115,105,' + (0.03 + r2() * 0.05) + ')'; g.fillRect(x0 + 4 + r2() * (w / 10 - 8), 0, 1, h); }
+      g.fillStyle = '#a9a7a0'; g.fillRect(x0, 0, 2, h);
+    }
+  });
   var M = {
     concrete: new THREE.MeshLambertMaterial({ color: C(LOOK.concrete) }),
     ground: new THREE.MeshLambertMaterial({ map: driveTex }),
@@ -265,10 +274,42 @@
     timber: new THREE.MeshLambertMaterial({ map: timberTex, vertexColors: true }),
     hedge: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 }),
     binBody: new THREE.MeshStandardMaterial({ color: C(LOOK.binBody), roughness: 0.6, metalness: 0 }),
-    wheel: new THREE.MeshStandardMaterial({ color: C(0x1c1c1c), roughness: 0.85, metalness: 0 })
+    wheel: new THREE.MeshStandardMaterial({ color: C(0x1c1c1c), roughness: 0.85, metalness: 0 }),
+    paling: new THREE.MeshLambertMaterial({ map: palingTex }),
+    white: new THREE.MeshLambertMaterial({ color: C(0xe6e5df) }),
+    skirt: new THREE.MeshLambertMaterial({ map: driveTex, side: THREE.DoubleSide }),
+    steel: new THREE.MeshStandardMaterial({ color: C(LOOK.steel), roughness: 0.4, metalness: 0.2 }),
+    black: new THREE.MeshLambertMaterial({ color: C(LOOK.black), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+    door: new THREE.MeshLambertMaterial({ color: C(LOOK.door) })
   };
 
-  function slabTop(o, y) { return y >= o.S.clearD ? 0 : -o.S.fall * (1 - y / o.S.clearD); }
+  function field(x0, x1, y0, y1, nx, ny, top, bot, mat) {
+    var pos = [], uvs = [], idx = [], n = 0, i, j;
+    function X(a) { return x0 + (x1 - x0) * a / nx; }
+    function Y(b) { return y0 + (y1 - y0) * b / ny; }
+    function T(x, y) { return [x, y, top(x, y)]; }
+    function U(x, y) { return [x, y, bot(x, y)]; }
+    function quad(a, b, c, d) {
+      [a, b, c, d].forEach(function (p) { pos.push(p[0] * mm, p[2] * mm, -p[1] * mm); uvs.push(p[0] / 1000, (p[1] + p[2]) / 1000); });
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+    }
+    for (i = 0; i < nx; i++) {
+      for (j = 0; j < ny; j++) {
+        quad(T(X(i), Y(j)), T(X(i + 1), Y(j)), T(X(i + 1), Y(j + 1)), T(X(i), Y(j + 1)));
+        quad(U(X(i), Y(j)), U(X(i), Y(j + 1)), U(X(i + 1), Y(j + 1)), U(X(i + 1), Y(j)));
+      }
+      quad(U(X(i), y0), U(X(i + 1), y0), T(X(i + 1), y0), T(X(i), y0));
+      quad(U(X(i + 1), y1), U(X(i), y1), T(X(i), y1), T(X(i + 1), y1));
+    }
+    for (j = 0; j < ny; j++) {
+      quad(U(x0, Y(j + 1)), U(x0, Y(j)), T(x0, Y(j)), T(x0, Y(j + 1)));
+      quad(U(x1, Y(j)), U(x1, Y(j + 1)), T(x1, Y(j + 1)), T(x1, Y(j)));
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return solid(new THREE.Mesh(geo, mat));
+  }
   function solid(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; }
   function tint(geo, r, g, b) {
     var col = [], k; for (k = 0; k < geo.attributes.position.count; k++) col.push(r, g, b);
@@ -285,59 +326,168 @@
     m.position.set((x0 + x1) / 2 * mm, (z0 + z1) / 2 * mm, -(y0 + y1) / 2 * mm); return m;
   }
 
-  function build(o) {
-    var S = o.S, g = new THREE.Group(), v2 = function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); };
-    g.slab = prismX(o.D > S.clearD ? [[0, -S.slabT - S.fall], [S.clearD, -S.slabT], [o.D, -S.slabT], [o.D, 0], [S.clearD, 0], [0, -S.fall]]
-                                   : [[0, -S.slabT - S.fall], [o.D, -S.slabT], [o.D, 0], [0, -S.fall]], 0, o.W, M.concrete);
-    g.planters = new THREE.Group(); g.soils = new THREE.Group(); g.hedge = new THREE.Group(); g.bins = new THREE.Group();
-    o.planters.forEach(function (pl) {
-      var ring = new THREE.Shape(pl.outer.map(v2));
-      ring.holes.push(new THREE.Path(pl.hole.map(v2)));
-      var geo = new THREE.ExtrudeGeometry(ring, { depth: (o.top + S.fall) * mm, bevelEnabled: false });
-      geo.rotateX(-Math.PI / 2); geo.translate(0, -S.fall * mm, 0);
-      var p = geo.attributes.position, k;
-      for (k = 0; k < p.count; k++) if (p.getY(k) < -S.fall * mm / 2) p.setY(k, slabTop(o, -p.getZ(k) / mm) * mm);
-      g.planters.add(solid(new THREE.Mesh(geo, M.concrete)));
-      var bed = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pl.hole.map(v2))), M.soil);
-      bed.geometry.rotateX(-Math.PI / 2); bed.position.y = o.soilTop * mm; bed.receiveShadow = true;
-      g.soils.add(bed);
-      pl.hedge.forEach(function (h) { g.hedge.add(leafy(h[0], h[1], h[2], h[3], o.soilTop - 30, o.top + LOOK.hedgeUp)); });
+  function gatesFor(o) {
+    var S = o.S, Q = o.gates, G = new THREE.Group(), y0 = Q.y - S.gatePost / 2, pT = LOOK.palingT, rT = LOOK.railT, pitch = LOOK.palingW + LOOK.palingGap;
+    G.posts = new THREE.Group(); G.L = new THREE.Group(); G.R = new THREE.Group(); G.L.leaves = []; G.R.leaves = [];
+    Q.posts.forEach(function (px) {
+      var zb = 1e9, zt = -1e9;
+      [px, px + S.gatePost].forEach(function (x) { var t = o.slabTop(Math.min(Math.max(x, 1), S.clearW - 1), Q.y); zb = Math.min(zb, t); zt = Math.max(zt, t); });
+      G.posts.add(box(px, px + S.gatePost, y0, y0 + S.gatePost, zb - S.slabT, Q.top, M.white));
     });
-    var far = LOOK.groundFar, xs = [-far, 0, o.W, o.W + far], ys = [-far, 0, S.clearD, o.D, o.D + far], pos = [], uvs = [], idx = [], n = 0, i, j;
-    function corner(c) { pos.push(c[0] * mm, slabTop(o, Math.max(c[1], 0)) * mm, -c[1] * mm); uvs.push(c[0] / LOOK.groundTile, c[1] / LOOK.groundTile); }
-    for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) {
-      if (ys[j + 1] === ys[j] || (i === 1 && (j === 1 || j === 2))) continue;
-      [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]].forEach(corner);
+    Q.leaves.forEach(function (lv, i) {
+      var x0 = lv[0], w = lv[1], base = o.slabTop(x0 + w / 2, Q.y), h = Q.heights[i];
+      ['L', 'R'].forEach(function (side) {
+        var sgn = side === 'L' ? 1 : -1, hx = side === 'L' ? x0 : x0 + w, leaf = new THREE.Group(), j, k;
+        var n = Math.max(2, Math.round((w + LOOK.palingGap) / pitch)), pw = (w - (n - 1) * LOOK.palingGap) / n, sp = pw + LOOK.palingGap;
+        for (j = 0; j < n; j++) {
+          var pa = sgn > 0 ? j * sp : -j * sp - pw;
+          var pg = new THREE.BoxGeometry(pw * mm, h * mm, pT * mm), pu = pg.attributes.uv;
+          for (k = 0; k < pu.count; k++) pu.setX(k, ((i * 3 + j * 7) % 10) / 10 + pu.getX(k) * 0.1);
+          tint(pg, 0.97, 0.96, 0.93);
+          var pm = solid(new THREE.Mesh(pg, M.paling));
+          pm.position.set((pa + pw / 2) * mm, (S.gateUnder + h / 2) * mm, -(pT / 2) * mm);
+          leaf.add(pm);
+        }
+        [S.gateUnder + 100, S.gateUnder + h - 150].forEach(function (zr) {
+          leaf.add(box(sgn > 0 ? 0 : -w, sgn > 0 ? w : 0, pT, pT + rT, zr - LOOK.railH / 2, zr + LOOK.railH / 2, M.white));
+          leaf.add(box(sgn > 0 ? -6 : -40, sgn > 0 ? 40 : 6, -4, 0, zr - 15, zr + 15, M.black));
+        });
+        leaf.position.set(hx * mm, base * mm, -y0 * mm);
+        leaf.userData = { w: w, h: h, hx: hx, sgn: sgn, base: base };
+        G[side].add(leaf); G[side].leaves.push(leaf);
+      });
+    });
+    G.add(G.posts); G.add(G.L); G.add(G.R); gateLook(G);
+    return G;
+  }
+  function gateLook(G) {
+    if (!G) return;
+    G.L.visible = gateSide === 'L'; G.R.visible = gateSide === 'R';
+    G.L.leaves.concat(G.R.leaves).forEach(function (lf) { lf.rotation.y = gatesOpen ? -lf.userData.sgn * Math.PI / 2 : 0; });
+  }
+  function gateUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('#gateOpts button'), function (bt) {
+      var on = bt.getAttribute('data-h') === gateSide; bt.classList.toggle('on', on); bt.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.getElementById('gateShut').textContent = gatesOpen ? 'Shut the gates' : 'Open the gates';
+    Object.keys(built).forEach(function (k) { gateLook(built[k].gates); });
+  }
+  function build(o) {
+    var S = o.S, g = new THREE.Group(), v2 = function (p) { return new THREE.Vector2(p[0] * mm, p[1] * mm); }, i, j;
+    g.slab = new THREE.Group(); g.planters = new THREE.Group(); g.soils = new THREE.Group(); g.hedge = new THREE.Group();
+    g.bins = new THREE.Group(); g.lb = new THREE.Group();
+    if (o.lv === 'B') {
+      var e = [0].concat(o.pads, [S.clearW, o.xPier]);
+      for (i = 0; i < 5; i++) (function (t) {
+        g.slab.add(field(e[i], e[i + 1], 0, S.clearD, Math.max(1, Math.ceil((e[i + 1] - e[i]) / 100)), S.clearD / 100, o.taper(t),
+                         function (x) { return Math.min(t, o.gh(x)) - S.slabT; }, M.concrete));
+      })(i < 4 ? o.padTops[i] : o.gr);
+    } else {
+      g.slab.add(field(0, o.xPier, 0, S.clearD, o.xPier / 100, S.clearD / 100, o.slabTop,
+                       function (x, y) { return Math.min(o.slabTop(x, y), o.gh(x)) - S.slabT; }, M.concrete));
+    }
+    function walls(pts, hole, z0, z1) {
+      var sh = new THREE.Shape(pts.map(v2));
+      if (hole) sh.holes.push(new THREE.Path(hole.map(v2)));
+      var geo = new THREE.ExtrudeGeometry(sh, { depth: (z1 - z0) * mm, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, z0 * mm, 0);
+      return solid(new THREE.Mesh(geo, M.paling));
+    }
+    g.slab.add(field(o.xPier, o.W, o.pierL, S.clearD, Math.ceil((o.W - o.xPier) / 100), Math.ceil((S.clearD - o.pierL) / 100), o.slabTop,
+                     function (x, y) { return Math.min(o.slabTop(x, y), o.gh(x)) - S.slabT; }, M.concrete));
+    g.planters.add(walls([[o.xPier, 0], [o.W, 0], [o.W, o.pierL], [o.xPier, o.pierL]], null, o.foot, o.pierTop));
+    g.side = new THREE.Group();
+    var pT = LOOK.palingT, fTop = o.sideTop, sy0 = o.pierL, sy1 = o.fence, pitch = LOOK.palingW + LOOK.palingGap;
+    var sn = Math.max(2, Math.round((sy1 - sy0 + LOOK.palingGap) / pitch)), sp = (sy1 - sy0 - LOOK.palingW) / (sn - 1);
+    for (i = 0; i < sn; i++) {
+      var yc = sy0 + LOOK.palingW / 2 + i * sp, z0 = o.slabTop(o.W - pT / 2, yc), ph = fTop - z0;
+      var pg = new THREE.BoxGeometry(pT * mm, ph * mm, LOOK.palingW * mm), pu = pg.attributes.uv, off = rnd(), tt = 0.8 + rnd() * 0.32;
+      for (j = 0; j < pu.count; j++) pu.setX(j, Math.floor(off * 10) / 10 + pu.getX(j) * 0.1);
+      tint(pg, tt, tt * (0.96 + rnd() * 0.05), tt * 0.95);
+      var pm = solid(new THREE.Mesh(pg, M.paling));
+      pm.position.set((o.W - pT / 2) * mm, (z0 + ph / 2) * mm, -yc * mm);
+      g.side.add(pm);
+    }
+    [0.14, 0.5, 0.86].forEach(function (f) {
+      var zr = o.gr + f * (fTop - o.gr), rl = box(o.W - pT - LOOK.railT, o.W - pT, sy0, sy1, zr - LOOK.railH / 2, zr + LOOK.railH / 2, M.white);
+      tint(rl.geometry, 0.8, 0.78, 0.76); g.side.add(rl);
+    });
+    var sposts = Math.max(1, Math.ceil((sy1 - sy0 - LOOK.postW) / LOOK.postCrs)), sstep = (sy1 - sy0 - LOOK.postW) / sposts;
+    for (i = 0; i <= sposts; i++) {
+      var ya = sy0 + i * sstep, zb = o.slabTop(o.W - pT, ya + LOOK.postW / 2);
+      var sq = box(o.W - pT - LOOK.railT - LOOK.postT, o.W - pT - LOOK.railT, ya, ya + LOOK.postW, zb, fTop, M.white);
+      tint(sq.geometry, 0.74, 0.72, 0.7); g.side.add(sq);
+    }
+    var Q = o.lb, F = o.W + LOOK.lbPlate, ln = LOOK.lbLine, by1 = Q.by0 + S.lbBoxW;
+    g.lb.panel = box(o.W, F, Q.y0, Q.y1, Q.pz0, Q.pz1, M.steel);
+    g.lb.body = box(o.xPier, o.W, Q.by0, by1, Q.z0 + Q.lowH, Q.z1, M.black);
+    g.lb.low = box(Q.lowX0, Q.lowX0 + S.lbLowerD, Q.by0, by1, Q.z0, Q.z0 + Q.lowH, M.black);
+    var dy0 = Q.y0 + LOOK.lbDoorIn, dy1 = Q.y1 - LOOK.lbDoorIn, dz0 = Q.pz0 + LOOK.lbDoorIn, dz1 = Q.pz1 - LOOK.lbDoorTop;
+    [[dy0, dy1, dz0, dz0 + ln], [dy0, dy1, dz1 - ln, dz1], [dy0, dy0 + ln, dz0, dz1], [dy1 - ln, dy1, dz0, dz1]].forEach(function (q) {
+      g.lb.add(box(F, F + 1, q[0], q[1], q[2], q[3], M.black));
+    });
+    var sy = (Q.y0 + Q.y1) / 2, sz0 = Q.pz1 - LOOK.lbSlotDown;
+    g.lb.slot = box(F, F + 1.5, sy - S.lbSlot / 2, sy + S.lbSlot / 2, sz0 - LOOK.lbSlotH / 2, sz0 + LOOK.lbSlotH / 2, M.black);
+    g.lb.door = box(o.xPier - 3, o.xPier, Q.by0 + 40, by1 - 40, Q.z0 + 40, Q.z0 + Q.lowH - 40, M.door);
+    g.lb.add(box(o.xPier - 9, o.xPier - 3, by1 - 90, by1 - 70, Q.z0 + Q.lowH - 100, Q.z0 + Q.lowH - 80, M.steel));
+    [g.lb.panel, g.lb.body, g.lb.low, g.lb.slot, g.lb.door].forEach(function (m) { g.lb.add(m); });
+    var far = LOOK.groundFar, gx = [-far, 0, S.clearW, o.W, o.W + far], gy = [-far, 0, o.D, o.D + far], pos = [], uvs = [], idx = [], n = 0;
+    function corner(c) { pos.push(c[0] * mm, o.gh(c[0]) * mm, -c[1] * mm); uvs.push(c[0] / LOOK.groundTile, c[1] / LOOK.groundTile); }
+    for (i = 0; i < 4; i++) for (j = 0; j < 3; j++) {
+      if (j === 1 && (i === 1 || i === 2)) continue;
+      [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].forEach(corner);
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
     }
     var gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     gg.setIndex(idx); gg.computeVertexNormals();
     g.ground = new THREE.Mesh(gg, M.ground); g.ground.receiveShadow = true;
-    o.bins.forEach(function (b, k) { g.bins.add(binAt(o, b, k)); });
-    [g.slab, g.planters, g.soils, g.ground, g.hedge, g.bins].forEach(function (c) { g.add(c); });
+    var sk = [], su = [], si = [], m = 0;
+    function edge(a, b) {
+      [[a, 0], [b, 0], [b, 1], [a, 1]].forEach(function (c) {
+        var p = c[0], z = o.gh(p[0]) - c[1] * LOOK.skirt;
+        sk.push(p[0] * mm, z * mm, -p[1] * mm); su.push((p[0] + p[1]) / LOOK.groundTile, z / LOOK.groundTile);
+      });
+      si.push(m, m + 1, m + 2, m, m + 2, m + 3); m += 4;
+    }
+    [[0, S.clearW], [S.clearW, o.W]].forEach(function (s) { edge([s[0], 0], [s[1], 0]); edge([s[0], o.D], [s[1], o.D]); });
+    edge([0, 0], [0, o.D]); edge([o.W, 0], [o.W, o.D]);
+    var sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sk, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2));
+    sg.setIndex(si); sg.computeVertexNormals();
+    g.skirt = new THREE.Mesh(sg, M.skirt); g.skirt.receiveShadow = true;
+    o.stand.forEach(function (b, k) { g.bins.add(binAt(o, b, k)); });
+    if (o.lv === 'B') g.gates = gatesFor(o);
+    [g.slab, g.planters, g.soils, g.ground, g.skirt, g.hedge, g.bins, g.lb, g.side].concat(g.gates ? [g.gates] : []).forEach(function (c) { g.add(c); });
     return g;
   }
 
   var fence = new THREE.Group();
   (function () {
-    var x0 = -LOOK.fencePast, pitch = LOOK.palingW + LOOK.palingGap, n = Math.floor((cur.W + 2 * LOOK.fencePast) / pitch), x1 = x0 + n * pitch - LOOK.palingGap, i, k;
-    var yR = cur.fence + LOOK.palingT, yP = yR + LOOK.railT;
+    var pitch = LOOK.palingW + LOOK.palingGap, x1 = cur.W, n = Math.floor((x1 + LOOK.fencePast + LOOK.palingGap) / pitch), x0 = x1 - n * pitch + LOOK.palingGap, i, k;
+    var yR = cur.fence + LOOK.palingT, yP = yR + LOOK.railT, gh = cur.gh, top = cur.S.fenceTop;
     for (i = 0; i < n; i++) {
-      var g = new THREE.BoxGeometry(LOOK.palingW * mm, LOOK.fenceH * mm, LOOK.palingT * mm), uv = g.attributes.uv, off = rnd(), t = 0.8 + rnd() * 0.32;
+      var xc = x0 + i * pitch + LOOK.palingW / 2, h = top - gh(xc);
+      var g = new THREE.BoxGeometry(LOOK.palingW * mm, h * mm, LOOK.palingT * mm), uv = g.attributes.uv, off = rnd(), t = 0.8 + rnd() * 0.32;
       for (k = 0; k < uv.count; k++) uv.setX(k, off + uv.getX(k) * 0.18);
       tint(g, t, t * (0.96 + rnd() * 0.05), t * 0.95);
       var m = solid(new THREE.Mesh(g, M.timber));
-      m.position.set((x0 + i * pitch + LOOK.palingW / 2) * mm, LOOK.fenceH / 2 * mm, -(cur.fence + LOOK.palingT / 2) * mm);
+      m.position.set(xc * mm, (gh(xc) + h / 2) * mm, -(cur.fence + LOOK.palingT / 2) * mm);
       fence.add(m);
     }
+    var cuts = [x0, 0, cur.S.clearW, x1];
     [0.14, 0.5, 0.86].forEach(function (f) {
-      var r = box(x0, x1, yR, yP, f * LOOK.fenceH - LOOK.railH / 2, f * LOOK.fenceH + LOOK.railH / 2, M.timber);
-      tint(r.geometry, 0.8, 0.78, 0.76); fence.add(r);
+      for (k = 0; k < 3; k++) {
+        var a = cuts[k], b = cuts[k + 1], za = gh(a) + f * (top - gh(a)), zb = gh(b) + f * (top - gh(b)), len = Math.hypot(b - a, zb - za);
+        var r = box(-len / 2, len / 2, yR, yP, -LOOK.railH / 2, LOOK.railH / 2, M.timber);
+        r.position.x = (a + b) / 2 * mm; r.position.y = (za + zb) / 2 * mm; r.rotation.z = Math.atan2(zb - za, b - a);
+        tint(r.geometry, 0.8, 0.78, 0.76); fence.add(r);
+      }
     });
     var posts = Math.ceil((x1 - x0 - LOOK.postW) / LOOK.postCrs), step = (x1 - x0 - LOOK.postW) / posts;
     for (i = 0; i <= posts; i++) {
-      var p = box(x0 + i * step, x0 + i * step + LOOK.postW, yP, yP + LOOK.postT, 0, LOOK.fenceH, M.timber);
+      var pa = x0 + i * step, pz = gh(pa + LOOK.postW / 2);
+      var p = box(pa, pa + LOOK.postW, yP, yP + LOOK.postT, pz, top, M.timber);
       tint(p.geometry, 0.74, 0.72, 0.7); fence.add(p);
     }
   })();
@@ -399,16 +549,17 @@
     });
     g.userData.box = new THREE.Box3().setFromObject(g);
     g.userData.size = g.userData.box.getSize(new THREE.Vector3());
-    g.position.set((b[0] + w / 2) * mm, slabTop(o, b[1]) * mm, -b[1] * mm);
-    g.rotation.x = Math.atan(o.S.fall / o.S.clearD);
+    g.position.set((b[0] + w / 2) * mm, b[5] * mm, -b[1] * mm);
+    g.rotation.x = Math.atan(o.S.fall / o.S.clearD); g.rotation.z = o.lean;
     return g;
   }
   var built = {}, shown = null;
+  var gateSide = /[?&]hinge=R/.test(location.search) ? 'R' : 'L', gatesOpen = !/[?&]gates=shut/.test(location.search);
   var tickBins = document.getElementById('showBins'), tickHedge = document.getElementById('showHedge');
   var optBtns = document.querySelectorAll('#opts button'), optName = document.getElementById('optName');
   function ticks() { shown.bins.visible = tickBins.checked; shown.hedge.visible = tickHedge.checked; }
   function show(n) {
-    cur = OPTS[n]();
+    cur = design(n);
     if (!built[n]) { built[n] = build(cur); scene.add(built[n]); }
     Object.keys(built).forEach(function (k) { built[k].visible = +k === n; });
     shown = built[n]; ticks(); lists(cur);
@@ -416,8 +567,10 @@
       var on = +bt.getAttribute('data-o') === n;
       bt.classList.toggle('on', on); bt.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    optName.textContent = 'Option ' + n + ': ' + cur.name;
-    tickHedge.parentNode.style.display = cur.planters.length ? '' : 'none';
+    optName.textContent = 'Slab level ' + cur.lv + ': ' + cur.name;
+    tickHedge.parentNode.style.display = 'none';
+    document.getElementById('gateBox').style.display = cur.lv === 'B' ? '' : 'none';
+    gateUI();
   }
   function linkFor(n) {
     var s = location.search;
@@ -426,27 +579,41 @@
   }
 
   function lists(o) {
-    var S = o.S, has = o.planters.length > 0;
+    var S = o.S;
     function fill(id, rows) {
       var ul = document.getElementById(id);
       while (ul.firstChild) ul.removeChild(ul.firstChild);
       rows.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     }
     fill('fromSheet', [
-      'Whole footprint ' + o.W + ' along the fence x ' + o.D + ' front to back: one slab, ' + S.slabT + ' thick',
-      'Clear space for the bins ' + S.clearW + ' x ' + S.clearD,
-      'Slab top falls ' + S.fall + ' to the open front; its front edge is level with the ground'
-    ].concat(o.says, [o.row, 'Gap to the boundary fence ' + S.fenceGap]));
-    fill('lookOnly', [
-      'Bins, for size only, sizes as listed by Sulo: ' + S.bins80 + ' of 80 L, ' + S.bin80W + ' x ' + S.bin80D + ' x ' + S.bin80H + ' high; ' +
-        S.bins140 + ' of 140 L, ' + S.bin140W + ' x ' + S.bin140D + ' x ' + S.bin140H + ' high',
-      'Bin lid colours: for look only',
-      'Fence, for look / size only: timber palings, ' + LOOK.fenceH + ' high. Its length here is not from the sheet'
-    ].concat(has ? ['Hedge: low clipped hedge, about ' + LOOK.hedgeUp + ' above the rim'] : [], [
-      'Concrete: light grey, smooth all over',
-      'Ground: the existing driveway, plain concrete, in front of the open side (the north side). The same surface is drawn all round, for look only',
-      has ? 'Not drawn: the steel in the concrete and the drain holes under the soil' : 'Not drawn: the steel in the concrete'
+      'Whole footprint ' + o.W + ' along the fence x ' + o.D + ' front to back: the bins, the open slab to their right and the letterbox pier',
+      'Space for the bins ' + S.clearW + ' x ' + S.clearD + '; the slab runs on ' + S.sideW + ' to the right, out to the letterbox’s face: an open strip ' + o.strip + ' wide beside the pier, and behind the pier right across to the side fence',
+      'Slab ' + S.slabT + ' thick, falling ' + S.fall + ' to the open front (1 in ' + o.slope + ')'
+    ].concat(o.says, [
+      'The letterbox pier at the right front: ' + S.lbD + ' x ' + o.pierL + ', its top ' + S.pierH + ' above the ground at the right side',
+      'The letterbox, set into the pier with its face to the road side: mail and parcels come out of a locked door at its back, opened from the open strip (' +
+        o.strip + ' wide)',
+      'The bins in one row along the back: the big bin at the left end, the two middle bins, the little bin at the right end; four sections of the same width, ' + S.gateOpen +
+        ' clear between the gate posts, each bin centred in its own section',
+      'Gap to the boundary fence ' + S.fenceGap,
+      'The fence along the back: its top ' + S.fenceTop + ' above the ground at the bins’ left end and level all along; it stops flush with the letterbox’s face',
+      'The fence down the right side, facing the road: from the back of the pier to the back fence, its face flush with the letterbox’s face; its top ' + S.frontFenceH +
+        ' above the ground at the right side, level with the pier’s top, so it stands ' + (o.sideTop - S.fenceTop) + ' above the back fence where the two meet'
     ]));
+    fill('lookOnly', [
+      'Bins measured on site, approximate (wide x deep x high): big ' + S.bigW + ' x ' + S.bigD + ' x ' + S.bigH + '; middle (' + S.mids + ') ' +
+        S.midW + ' x ' + S.midD + ' x ' + S.midH + '; little ' + S.litW + ' x ' + S.litD + ' x ' + S.litH,
+      'Bin lid colours: for look only',
+      'Letterbox: Milkcan Geneva large parcel letterbox, stainless steel; front ' + S.lbPanelW + ' wide x ' + S.lbPanelH + ' high, box ' + S.lbBoxW +
+        ' wide x ' + S.lbBoxH + ' high x ' + S.lbD + ' deep (the maker’s sizes). Mail slot about ' + Math.round(o.lb.pz1 - LOOK.lbSlotDown - o.gr) +
+        ' above the ground; the outlines of the slot and the doors are drawn by eye',
+      'Pier: sleepers faced with vertical timber palings painted white, for look only (board sizes not settled)',
+      'Fences, for look only: timber palings along the back; down the right side, palings, rails and posts painted white like the pier',
+      'Gates (level B), for look only: vertical palings evenly spaced, 3 apart like the back fence, their widths fitted to each gate; two rails and the posts painted white like the pier; the hinges drawn by eye, no latch drawn',
+      'Concrete: light grey, smooth',
+      'Ground: the existing driveway, plain concrete; it rises ' + S.rise + ' over the first ' + S.riseOver + ' from the bins’ left end (the site answer) and keeps that fall on to their right end, ' + Math.round(o.gr * 10) / 10 + ' above the left end. Past each end it is drawn level, not measured',
+      'Not drawn: the steel in the concrete, any drain at the slab’s right end'
+    ]);
   }
 
   var cam = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
@@ -456,7 +623,8 @@
     side: { x: cx, y: 0.55, z: cz - 0.1, r: 5.6, th: Math.PI / 2, ph: 1.36 },
     back: { x: cx, y: 0.6, z: cz, r: 7.6, th: Math.PI, ph: 0.6 },
     top: { x: cx, y: 0, z: cz - 0.1, r: 33, th: 0, ph: 0.02, fov: 6 },
-    corner: { x: cx, y: 0.35, z: cz, r: 4.8, th: -0.7, ph: 1.02 }
+    corner: { x: cx, y: 0.35, z: cz, r: 4.8, th: -0.7, ph: 1.02 },
+    road: { x: cur.W * mm, y: 1.0, z: -0.4, r: 3.2, th: Math.PI / 2 - 0.3, ph: 1.42 }
   };
   (function () {
     var panel = document.getElementById('panel'), btn = document.getElementById('minBtn');
@@ -578,6 +746,10 @@
   if (/[?&]bins=0/.test(location.search)) tickBins.checked = false;
   if (/[?&]hedge=0/.test(location.search)) tickHedge.checked = false;
   tickBins.addEventListener('change', ticks); tickHedge.addEventListener('change', ticks);
+  Array.prototype.forEach.call(document.querySelectorAll('#gateOpts button'), function (bt) {
+    bt.addEventListener('click', function () { gateSide = bt.getAttribute('data-h'); gateUI(); });
+  });
+  document.getElementById('gateShut').addEventListener('click', function () { gatesOpen = !gatesOpen; gateUI(); });
   Array.prototype.forEach.call(optBtns, function (bt) {
     bt.addEventListener('click', function () {
       var n = +bt.getAttribute('data-o');
@@ -598,6 +770,8 @@
   if (/[?&]selftest=1/.test(location.search)) {
     var walk = /[?&]walk=(\d+)/.exec(location.search);
     if (walk) walk[1].split('').forEach(function (d) { var wb = document.querySelector('#opts button[data-o="' + d + '"]'); if (wb) wb.click(); });
+    var gwalk = /[?&]gwalk=([LRS]+)/.exec(location.search);
+    if (gwalk) gwalk[1].split('').forEach(function (d) { var gb = d === 'S' ? document.getElementById('gateShut') : document.querySelector('#gateOpts button[data-h="' + d + '"]'); if (gb) gb.click(); });
     var r1 = function (v) { return Math.round(v * 10) / 10; };
     var listed = function (id) {
       var t = Array.prototype.map.call(document.getElementById(id).children, function (li) { return li.textContent; }), all = t.join('|'), sum = 0, i;
@@ -609,28 +783,43 @@
       ' named "' + optName.textContent + '" hedge-tick ' + (tickHedge.parentNode.style.display === 'none' ? 'hidden' : 'shown') +
       ' link ' + (/[?&]opt=(\d)/.exec(location.search) || [0, 'none'])[1];
     var span = function (o) { return new THREE.Box3().setFromObject(o); };
-    var bs = span(shown.slab), bf = span(fence), boxes = [], stand = [], bp = shown.planters.children.length ? span(shown.planters) : null;
+    var bs = span(shown.slab), bf = span(fence), sf = span(shown.side), boxes = [], stand = [];
     var sz = function (a, b, c) { return r1(a / mm) + 'x' + r1(b / mm) + (c === undefined ? '' : 'x' + r1(c / mm)); };
-    shown.planters.children.forEach(function (m) {
-      var b = span(m); boxes.push(sz(b.max.x - b.min.x, b.max.z - b.min.z) + '@' + r1(b.min.x / mm) + ',' + r1(-b.max.z / mm));
-    });
+    var at = function (b) { return '@' + r1(b.min.x / mm) + ',' + r1(-b.max.z / mm) + ' z' + r1(b.min.y / mm) + '-' + r1(b.max.y / mm); };
+    shown.planters.children.forEach(function (m) { var b = span(m); boxes.push(sz(b.max.x - b.min.x, b.max.z - b.min.z) + at(b)); });
     shown.bins.children.forEach(function (c) {
       var s = c.userData.size, bx = c.userData.box;
-      stand.push(sz(s.x, s.z, s.y) + '@' + r1((c.position.x + bx.min.x) / mm) + ',' + r1(-(c.position.z + bx.max.z) / mm));
+      stand.push(sz(s.x, s.z, s.y) + '@' + r1((c.position.x + bx.min.x) / mm) + ',' + r1(-(c.position.z + bx.max.z) / mm) + ' z' + r1(c.position.y / mm));
     });
-    var arms = '';
-    if (cur.planters.length === 1 && cur.planters[0].outer.length > 4) {
-      var ax = Infinity, ay = Infinity, pp = shown.planters.children[0].geometry.attributes.position, k;
-      for (k = 0; k < pp.count; k++) {
-        if (-pp.getZ(k) / mm < cur.S.clearD - 0.5) ax = Math.min(ax, pp.getX(k) / mm);
-        if (pp.getX(k) / mm < cur.S.clearW - 0.5) ay = Math.min(ay, -pp.getZ(k) / mm);
-      }
-      arms = ' arm-x ' + r1(ax) + ' arm-y ' + r1(ay);
-    }
-    var drawn = ' drawn: opt ' + cur.n + ' slab ' + sz(bs.max.x - bs.min.x, bs.max.z - bs.min.z, bs.max.y - bs.min.y) +
-      ' planters ' + boxes.length + ' [' + boxes.join(' ') + ']' + arms + ' top ' + (bp ? r1(bp.max.y / mm) : '-') + ' foot ' + (bp ? r1(bp.min.y / mm) : '-') +
-      ' soil ' + (bp ? r1(shown.soils.children[0].position.y / mm) : '-') + ' fence-gap ' + r1((bs.min.z - bf.max.z) / mm) +
-      ' bins ' + stand.length + ' [' + stand.join(' ') + '] fence-top ' + r1(bf.max.y / mm) + ui;
+    var topRow = function (y) { return [0, 1000, 2000, cur.S.clearW, cur.xPier].map(function (x) { return r1(cur.slabTop(x, y)); }).join('/'); };
+    var gRow = function () { return [0, 1000, 2000, cur.S.clearW, cur.xPier].map(function (x) { return r1(cur.gh(x)); }).join('/'); };
+    var LBX = shown.lb, lp = span(LBX.panel), lu = span(LBX.body), ll = span(LBX.low), ls = span(LBX.slot), ld = span(LBX.door);
+    var gateTxt = (function () {
+      var G = shown.gates, pan = ' gate-panel ' + (document.getElementById('gateBox').style.display === 'none' ? 'hidden' : 'shown');
+      if (!G) return ' gates none' + pan;
+      var pal = function (lf) {
+        var ps = lf.children.filter(function (c) { return c.material === M.paling; }).map(function (c) { var hw = c.geometry.parameters.width / mm / 2; return [c.position.x / mm - hw, c.position.x / mm + hw]; }).sort(function (a, b) { return a[0] - b[0]; }), gs = [], q;
+        for (q = 1; q < ps.length; q++) gs.push(r1(ps[q][0] - ps[q - 1][1]));
+        return ps.length + 'x' + r1(ps[0][1] - ps[0][0]) + ' gap' + Math.min.apply(null, gs) + '-' + Math.max.apply(null, gs) + ' over' + r1(ps[0][0]) + '..' + r1(ps[ps.length - 1][1]);
+      };
+      var one = function (lf) { var b = span(lf); return lf.userData.w + 'x' + r1(lf.userData.h) + ' palings ' + pal(lf) + ' hinge@' + r1(lf.userData.hx) + ' z' + r1(b.min.y / mm) + '-' + r1(b.max.y / mm) +
+        ' swing' + r1(lf.rotation.y * 180 / Math.PI) + ' reach-y' + r1(-b.max.z / mm); };
+      return ' gates ' + G.L.leaves.length + ' posts ' + G.posts.children.length + ' [' + G.posts.children.map(function (p) { var b = span(p); return r1(b.min.x / mm) + '-' + r1(b.max.x / mm) + ' top' + r1(b.max.y / mm); }).join(' ') + ']' +
+        ' version ' + (G.L.visible ? 'L' : '') + (G.R.visible ? 'R' : '') + ' ' + (gatesOpen ? 'open' : 'shut') + ' button "' + document.getElementById('gateShut').textContent + '"' +
+        ' L [' + G.L.leaves.map(one).join(' ') + '] R [' + G.R.leaves.map(one).join(' ') + ']' + pan;
+    })();
+    var drawn = ' drawn: level ' + cur.lv + ' slab ' + sz(bs.max.x - bs.min.x, bs.max.z - bs.min.z) + at(bs) +
+      ' slab-top front ' + topRow(0) + ' ground-front ' + gRow() + ' at-' + cur.S.taperB + ' ' + topRow(cur.S.taperB) + ' back ' + topRow(cur.S.clearD) +
+      ' pier [' + boxes.join(' ') + '] soil-beds ' + shown.soils.children.length + ' hedges ' + shown.hedge.children.length + ' fence-gap ' + r1((bs.min.z - bf.max.z) / mm) +
+      ' bins ' + stand.length + ' [' + stand.join(' ') + ']' +
+      ' letterbox face ' + sz(lp.max.z - lp.min.z, lp.max.y - lp.min.y) + '@x' + r1(lp.min.x / mm) + ' y' + r1(-lp.max.z / mm) + '-' + r1(-lp.min.z / mm) +
+      ' z' + r1(lp.min.y / mm) + '-' + r1(lp.max.y / mm) + ' box-upper ' + sz(lu.max.x - lu.min.x, lu.max.z - lu.min.z, lu.max.y - lu.min.y) + at(lu) +
+      ' box-lower ' + sz(ll.max.x - ll.min.x, ll.max.z - ll.min.z, ll.max.y - ll.min.y) + at(ll) +
+      ' slot ' + r1((ls.max.z - ls.min.z) / mm) + ' back-door@x' + r1(ld.min.x / mm) + ' z' + r1(ld.min.y / mm) + '-' + r1(ld.max.y / mm) +
+      ' fence-top ' + r1(bf.max.y / mm) + ' fence-x ' + r1(bf.min.x / mm) + '-' + r1(bf.max.x / mm) +
+      ' side-fence x' + r1(sf.min.x / mm) + '-' + r1(sf.max.x / mm) + ' y' + r1(-sf.max.z / mm) + '-' + r1(-sf.min.z / mm) +
+      ' top ' + r1(sf.max.y / mm) + ' white-palings ' + shown.side.children.filter(function (c) { return c.material === M.paling; }).length +
+      ' white-rails-posts ' + shown.side.children.filter(function (c) { return c.material === M.white; }).length + ' pieces ' + shown.side.children.length + gateTxt + ui;
     var t0 = sph.th, r0 = sph.r, x0 = tgt.x;
     var pe = function (type, px, py, shift) {
       el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: px, clientY: py, button: 0, shiftKey: !!shift, bubbles: true }));
